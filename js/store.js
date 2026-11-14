@@ -20,11 +20,8 @@ const Store = {
     if (!localStorage.getItem(this.KEYS.USERS)) {
       localStorage.setItem(this.KEYS.USERS, JSON.stringify(SEED_USERS));
     }
-    // Default logged-in user to 'amr' (Admin) if no active session
-    if (!this.getCurrentUser()) {
-      const amrUser = this.getUserByUsername("amr") || SEED_USERS[0];
-      this.setCurrentUser(amrUser);
-    }
+    // Clean up any legacy auto-login in localStorage to enforce login on open
+    localStorage.removeItem(this.KEYS.CURRENT_USER);
   },
 
   resetToDefaults() {
@@ -33,7 +30,7 @@ const Store = {
     localStorage.setItem(this.KEYS.ASSIGNMENTS, JSON.stringify(SEED_ASSIGNMENTS));
     localStorage.setItem(this.KEYS.LOGS, JSON.stringify(SEED_LOGS));
     localStorage.setItem(this.KEYS.USERS, JSON.stringify(SEED_USERS));
-    this.setCurrentUser(SEED_USERS[0]);
+    this.setCurrentUser(null);
   },
 
   // -------------------------------------------------------------
@@ -190,14 +187,15 @@ const Store = {
     if (user) {
       this.logAction("USER_LOGOUT", `User '${user.username}' logged out`, user.fullName);
     }
+    sessionStorage.removeItem(this.KEYS.CURRENT_USER);
     localStorage.removeItem(this.KEYS.CURRENT_USER);
   },
 
   getCurrentUser() {
     try {
-      const stored = localStorage.getItem(this.KEYS.CURRENT_USER);
-      if (!stored) return null;
-      return JSON.parse(stored);
+      const sessionStored = sessionStorage.getItem(this.KEYS.CURRENT_USER);
+      if (sessionStored) return JSON.parse(sessionStored);
+      return null;
     } catch (e) {
       return null;
     }
@@ -205,9 +203,10 @@ const Store = {
 
   setCurrentUser(user) {
     if (!user) {
+      sessionStorage.removeItem(this.KEYS.CURRENT_USER);
       localStorage.removeItem(this.KEYS.CURRENT_USER);
     } else {
-      localStorage.setItem(this.KEYS.CURRENT_USER, JSON.stringify(user));
+      sessionStorage.setItem(this.KEYS.CURRENT_USER, JSON.stringify(user));
     }
   },
 

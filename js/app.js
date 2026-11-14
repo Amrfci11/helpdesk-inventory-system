@@ -11,6 +11,12 @@ const App = {
   rawCsvText: "",
 
   init() {
+    Store.init();
+    const user = Store.getCurrentUser();
+    if (!user) {
+      this.openLoginModal();
+      return;
+    }
     this.updateAuthUI();
     this.renderAll();
     this.setupDefaults();
@@ -1985,77 +1991,96 @@ const App = {
   },
 
   // -------------------------------------------------------------
-  // AUTHENTICATION & LOGIN MODAL
+  // AUTHENTICATION & LOGIN SCREEN
   // -------------------------------------------------------------
   openLoginModal() {
-    const users = Store.getUsers();
-    const quickList = document.getElementById("quickLoginList");
-
-    if (quickList) {
-      quickList.innerHTML = users.map(u => `
-        <button type="button" onclick="App.quickLogin('${u.username}')" class="w-full flex items-center justify-between p-2.5 rounded-lg border border-slate-200 hover:border-sky-400 hover:bg-sky-50/50 text-left transition group">
-          <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center shadow-xs">
-              ${(u.fullName || u.username).charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                ${u.fullName}
-                <span class="text-[10px] font-mono text-slate-400">(@${u.username})</span>
-              </div>
-              <div class="text-[11px] text-slate-500">${u.title || u.role}</div>
-            </div>
-          </div>
-          <span class="text-xs font-bold px-2 py-0.5 rounded ${u.role === 'Admin' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'} group-hover:bg-sky-600 group-hover:text-white transition">
-            ${u.role}
-          </span>
-        </button>
-      `).join("");
+    const modal = document.getElementById("loginModal");
+    if (modal) {
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
     }
-
-    document.getElementById("loginForm").reset();
-    document.getElementById("loginModal").classList.remove("hidden");
+    const form = document.getElementById("loginForm");
+    if (form) form.reset();
+    const err = document.getElementById("loginErrorMsg");
+    if (err) {
+      err.classList.add("hidden");
+      err.textContent = "";
+    }
+    const usernameInput = document.getElementById("loginUsername");
+    if (usernameInput) setTimeout(() => usernameInput.focus(), 150);
     lucide.createIcons();
   },
 
   closeLoginModal() {
-    if (!Store.getCurrentUser()) {
-      alert("Please log in to continue using the Helpdesk Inventory System.");
+    const user = Store.getCurrentUser();
+    if (!user) {
+      this.showToast("Authentication required to access Helpdesk Inventory.");
       return;
     }
-    document.getElementById("loginModal").classList.add("hidden");
+    const modal = document.getElementById("loginModal");
+    if (modal) {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
   },
 
-  quickLogin(username) {
-    const user = Store.getUserByUsername(username);
-    if (!user) return;
-    Store.setCurrentUser(user);
-    Store.logAction("USER_LOGIN", `User '${user.username}' signed in via quick switch`, user.fullName);
-    document.getElementById("loginModal").classList.add("hidden");
-    this.renderAll();
-    this.showToast(`Logged in as ${user.fullName} (${user.role})`);
+  fillCredentials(username, password) {
+    const uInput = document.getElementById("loginUsername");
+    const pInput = document.getElementById("loginPassword");
+    if (uInput) uInput.value = username;
+    if (pInput) pInput.value = password;
+    const err = document.getElementById("loginErrorMsg");
+    if (err) err.classList.add("hidden");
+    if (pInput) pInput.focus();
+  },
+
+  togglePasswordVisibility() {
+    const pInput = document.getElementById("loginPassword");
+    const icon = document.getElementById("togglePasswordIcon");
+    if (!pInput) return;
+    if (pInput.type === "password") {
+      pInput.type = "text";
+      if (icon) icon.setAttribute("data-lucide", "eye-off");
+    } else {
+      pInput.type = "password";
+      if (icon) icon.setAttribute("data-lucide", "eye");
+    }
+    lucide.createIcons();
   },
 
   handleLoginSubmit(event) {
     event.preventDefault();
     const u = document.getElementById("loginUsername").value;
     const p = document.getElementById("loginPassword").value;
+    const err = document.getElementById("loginErrorMsg");
 
     try {
       const user = Store.login(u, p);
-      document.getElementById("loginModal").classList.add("hidden");
+      const modal = document.getElementById("loginModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+      this.updateAuthUI();
       this.renderAll();
+      this.setupDefaults();
+      lucide.createIcons();
       this.showToast(`Welcome back, ${user.fullName}!`);
-    } catch (err) {
-      alert(err.message);
+    } catch (error) {
+      if (err) {
+        err.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i><span>${error.message}</span>`;
+        err.classList.remove("hidden");
+        lucide.createIcons();
+      } else {
+        alert(error.message);
+      }
     }
   },
 
   handleLogout() {
     Store.logout();
-    this.updateAuthUI();
-    this.showToast("Signed out. Please select an account to log in.");
     this.openLoginModal();
+    this.showToast("Signed out successfully. Please log in to continue.");
   },
 
   // -------------------------------------------------------------
