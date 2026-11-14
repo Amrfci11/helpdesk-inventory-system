@@ -13,7 +13,7 @@ const Store = {
     CURRENT_USER: "HD_INV_CURRENT_USER_V1"
   },
 
-  init() {
+  async init() {
     if (!localStorage.getItem(this.KEYS.DEVICES)) {
       this.resetToDefaults();
     }
@@ -22,6 +22,73 @@ const Store = {
     }
     // Clean up any legacy auto-login in localStorage to enforce login on open
     localStorage.removeItem(this.KEYS.CURRENT_USER);
+
+    // Sync with PostgreSQL backend API if available
+    await this.fetchFromBackend();
+  },
+
+  async fetchFromBackend() {
+    try {
+      const res = await fetch("/api/bootstrap");
+      if (!res.ok) return;
+      const data = await res.json();
+      
+      // If the PostgreSQL database is fresh and empty, seed it with initial data!
+      if (!data.devices || data.devices.length === 0) {
+        await this.syncToBackend();
+        return;
+      }
+
+      if (Array.isArray(data.devices)) localStorage.setItem(this.KEYS.DEVICES, JSON.stringify(data.devices));
+      if (Array.isArray(data.accessories)) localStorage.setItem(this.KEYS.ACCESSORIES, JSON.stringify(data.accessories));
+      if (Array.isArray(data.assignments)) localStorage.setItem(this.KEYS.ASSIGNMENTS, JSON.stringify(data.assignments));
+      if (Array.isArray(data.logs)) localStorage.setItem(this.KEYS.LOGS, JSON.stringify(data.logs));
+      if (Array.isArray(data.users)) localStorage.setItem(this.KEYS.USERS, JSON.stringify(data.users));
+
+      console.log("Connected to PostgreSQL backend: Data synchronized.");
+    } catch (e) {
+      console.warn("Backend API not reachable (running in offline/local mode):", e);
+    }
+  },
+
+  async syncToBackend() {
+    try {
+      const payload = {
+        devices: this.getDevices(),
+        accessories: this.getAccessories(),
+        assignments: this.getAssignments(),
+        logs: this.getLogs(),
+        users: this.getUsers()
+      };
+      await fetch("/api/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      console.log("Initial seed data synced to PostgreSQL database.");
+    } catch (e) {
+      console.warn("Failed to sync to backend:", e);
+    }
+  },
+
+  async apiSync() {
+    // Debounced or direct background sync
+    try {
+      const payload = {
+        devices: this.getDevices(),
+        accessories: this.getAccessories(),
+        assignments: this.getAssignments(),
+        logs: this.getLogs(),
+        users: this.getUsers()
+      };
+      await fetch("/api/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {
+      // Graceful offline fallback
+    }
   },
 
   resetToDefaults() {
@@ -55,6 +122,7 @@ const Store = {
 
   saveUsers(users) {
     localStorage.setItem(this.KEYS.USERS, JSON.stringify(users));
+    this.apiSync();
   },
 
   assertAdmin() {
@@ -242,6 +310,7 @@ const Store = {
 
   saveDevices(devices) {
     localStorage.setItem(this.KEYS.DEVICES, JSON.stringify(devices));
+    this.apiSync();
   },
 
   addDevice(deviceData) {
@@ -409,6 +478,7 @@ const Store = {
 
   saveAccessories(accessories) {
     localStorage.setItem(this.KEYS.ACCESSORIES, JSON.stringify(accessories));
+    this.apiSync();
   },
 
   addAccessory(data) {
@@ -590,6 +660,7 @@ const Store = {
 
   saveAssignments(assignments) {
     localStorage.setItem(this.KEYS.ASSIGNMENTS, JSON.stringify(assignments));
+    this.apiSync();
   },
 
   /**
@@ -1123,6 +1194,7 @@ const Store = {
     // Keep max 200 logs
     if (logs.length > 200) logs.pop();
     localStorage.setItem(this.KEYS.LOGS, JSON.stringify(logs));
+    this.apiSync();
   },
 
   // -------------------------------------------------------------

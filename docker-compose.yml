@@ -1,13 +1,58 @@
 version: '3.8'
 
 services:
-  helpdesk-inventory:
+  # -------------------------------------------------------------
+  # 1. DATABASE TIER: PostgreSQL with Persistent Storage
+  # -------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: helpdesk-postgres-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: helpdesk_db
+      POSTGRES_USER: helpdesk_user
+      POSTGRES_PASSWORD: helpdesk_secure_pass_2026
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U helpdesk_user -d helpdesk_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # -------------------------------------------------------------
+  # 2. LOGIC TIER: FastAPI REST API Server
+  # -------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: helpdesk-backend-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: helpdesk_db
+      DB_USER: helpdesk_user
+      DB_PASSWORD: helpdesk_secure_pass_2026
+    expose:
+      - "8000"
+
+  # -------------------------------------------------------------
+  # 3. PRESENTATION TIER: Nginx Frontend Reverse Proxy
+  # -------------------------------------------------------------
+  frontend:
     build:
       context: .
       dockerfile: Dockerfile
     image: helpdesk-inventory:latest
     container_name: helpdesk-inventory-app
     restart: unless-stopped
+    depends_on:
+      - backend
     ports:
       - "8080:80"
     healthcheck:
@@ -15,3 +60,11 @@ services:
       interval: 30s
       timeout: 3s
       retries: 3
+
+# -------------------------------------------------------------
+# PERSISTENT STORAGE VOLUMES
+# Rebuilding or updating frontend containers will NEVER delete this data
+# -------------------------------------------------------------
+volumes:
+  postgres_data:
+    driver: local

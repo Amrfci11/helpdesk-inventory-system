@@ -133,22 +133,26 @@ A production-ready, zero-dependency IT Asset & Peripheral Management System desi
 2. Double-click **`run.bat`** (or open **`index.html`** in Chrome / Edge).
 3. The system opens immediately with pre-loaded sample inventory and active employee assignments!
 
-### Option B: Docker Container (Recommended for Deployment)
-Using Docker Compose:
+### Option B: Docker Compose (3-Tier Enterprise with PostgreSQL)
+The application includes a production-grade 3-tier architecture:
+* **Frontend:** Nginx reverse proxy & static asset delivery
+* **Backend:** FastAPI REST API server
+* **Database:** PostgreSQL 16 Alpine with **Persistent Named Volume** (`postgres_data`)
+
 ```bash
-docker compose up -d
+# Build and run the entire stack in the background
+docker compose up -d --build
+
+# View container logs
+docker compose logs -f
 ```
-Or using standard Docker CLI:
-```bash
-docker build -t helpdesk-inventory .
-docker run -d -p 8080:80 --name helpdesk-app helpdesk-inventory
-```
-Open your browser at `http://localhost:8080`.
+Open your browser at `http://localhost:8080` (or `http://<VM_IP>:8080`).
+
+> 🛡️ **Zero Data Loss Guarantee:** Because PostgreSQL stores its data in the persistent Docker volume `postgres_data`, you can update, rebuild, or restart the frontend containers at any time without losing any assets, tickets, or user data!
 
 ### Option C: Local Python Web Server (Optional)
 If you have Python installed and prefer running through HTTP:
 ```bash
-cd C:\Users\Amr\.gemini\antigravity\scratch\helpdesk-inventory-system
 python server.py
 ```
 Open your browser at `http://localhost:8080`.
@@ -159,21 +163,26 @@ Open your browser at `http://localhost:8080`.
 
 ```
 helpdesk-inventory-system/
-├── Dockerfile          # Production NGINX Alpine container configuration
-├── docker-compose.yml  # 1-click Docker orchestration (Port 8080 -> 80)
-├── nginx.conf          # Custom NGINX configuration (gzip, security headers)
-├── .dockerignore       # Docker build exclusion rules
-├── index.html          # Main single-page application interface
-├── PROMPT.md           # Master specification prompt requested by user
-├── README.md           # Documentation & user manual
-├── run.bat             # 1-click Windows launcher
-├── server.py           # Optional Python HTTP server
+├── backend/
+│   ├── Dockerfile          # FastAPI Python 3.11-alpine container
+│   ├── requirements.txt    # FastAPI, uvicorn, psycopg2-binary
+│   ├── main.py             # REST API endpoints & sync controller
+│   └── db.py               # PostgreSQL connection & auto-table init
+├── Dockerfile              # Production NGINX Alpine container configuration
+├── docker-compose.yml      # Multi-container orchestration (PostgreSQL + FastAPI + Nginx)
+├── nginx.conf              # NGINX configuration with /api/ reverse proxy
+├── .dockerignore           # Docker build exclusion rules
+├── index.html              # Main single-page application interface
+├── PROMPT.md               # Master specification prompt
+├── README.md               # Documentation & user manual
+├── run.bat                 # 1-click Windows launcher
+├── server.py               # Optional Python HTTP server
 ├── css/
-│   └── styles.css      # Custom styles, badges, and print CSS for custody receipts
+│   └── styles.css          # Custom styles, badges, and print CSS for custody receipts
 └── js/
-    ├── data.js         # Realistic seed data (laptops, PCs, printers, toners, cables, employees)
-    ├── store.js        # LocalStorage persistence manager, transactions & CSV exports
-    └── app.js          # UI controller, tab switching, form validation & print modal
+    ├── data.js             # Realistic seed data (laptops, PCs, printers, toners, cables, employees)
+    ├── store.js            # PostgreSQL API sync & LocalStorage fallback
+    └── app.js              # UI controller, tab switching, and authentication
 ```
 
 ---

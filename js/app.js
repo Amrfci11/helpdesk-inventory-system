@@ -10,8 +10,8 @@ const App = {
   parsedCsvTarget: "hardware",
   rawCsvText: "",
 
-  init() {
-    Store.init();
+  async init() {
+    await Store.init();
     const user = Store.getCurrentUser();
     if (!user) {
       this.openLoginModal();
