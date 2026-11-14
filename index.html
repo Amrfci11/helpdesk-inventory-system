@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IT Helpdesk Inventory & Asset Custody System</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="css/styles.css">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col font-sans">
+
+  <!-- Top App Navigation Bar -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30 no-print">
+    <div class="max-w-7xl w-full mx-auto px-3 sm:px-4 lg:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 min-h-[3.75rem] py-2">
+        
+        <!-- Brand / Logo -->
+        <div class="flex items-center space-x-2.5">
+          <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg text-white font-bold shrink-0">
+            <i data-lucide="cpu" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+              IT Helpdesk Inventory
+              <span class="text-[10px] font-semibold uppercase px-2 py-0.5 bg-sky-500/20 text-sky-400 rounded-full border border-sky-400/30">Asset Custody</span>
+            </h1>
+            <p class="text-[11px] text-slate-400">Department Hardware, Peripherals & Toners Tracker</p>
+          </div>
+        </div>
+
+        <!-- Right Action Shortcuts -->
+        <div class="flex items-center flex-wrap gap-2">
+          <button onclick="App.openBulkStockModal('device')" id="btnHeaderBulkStock" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow transition-all">
+            <i data-lucide="package-plus" class="w-3.5 h-3.5"></i>
+            <span>Bulk Stock In</span>
+          </button>
+          <button onclick="App.openAssignTab()" id="btnHeaderAssign" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 hover:bg-sky-500 text-white shadow transition-all">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+            <span>Assign Equipment</span>
+          </button>
+          <button onclick="App.openAddDeviceModal()" id="btnHeaderAddDevice" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+            <span>Add Device</span>
+          </button>
+
+          <!-- Current Logged-in User Profile Widget -->
+          <div class="relative pl-2 border-l border-slate-700 flex items-center gap-1.5">
+            <button onclick="App.openLoginModal()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700/80 px-2 py-1 rounded-lg border border-slate-700 text-left transition" title="Click to Switch User or Login">
+              <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center text-xs font-black text-white shadow shrink-0" id="navUserAvatar">
+                A
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white flex items-center gap-1">
+                  <span id="navUserName">Amr</span>
+                  <span class="text-[9px] uppercase font-bold px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30" id="navUserRole">Admin</span>
+                </div>
+                <div class="text-[10px] text-slate-400 hidden sm:block" id="navUserTitle">IT Administrator</div>
+              </div>
+              <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
+            </button>
+            <button onclick="App.handleLogout()" title="Log out" class="p-1 text-slate-400 hover:text-rose-400 transition">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Sub Navigation Tabs (Wrapped & Compact so all tabs are visible without scrolling) -->
+    <div class="bg-slate-800/90 border-t border-slate-700/60 backdrop-blur-sm">
+      <div class="max-w-7xl w-full mx-auto px-3 sm:px-4 lg:px-6">
+        <nav class="flex flex-wrap items-center gap-1 sm:gap-1.5 py-1.5 w-full" id="navTabs">
+          <button onclick="App.switchTab('dashboard')" data-tab="dashboard" class="tab-btn active px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-slate-900 shadow flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 text-sky-400"></i> Dashboard
+          </button>
+          <button onclick="App.switchTab('stock')" data-tab="stock" id="tabBtnStock" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/60 flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="boxes" class="w-3.5 h-3.5 text-emerald-400"></i> Stock & Quantities
+          </button>
+          <button onclick="App.switchTab('devices')" data-tab="devices" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/60 flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="laptop" class="w-3.5 h-3.5 text-indigo-400"></i> Hardware & Devices
+          </button>
+          <button onclick="App.switchTab('accessories')" data-tab="accessories" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/60 flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="cable" class="w-3.5 h-3.5 text-emerald-400"></i> Accessories & Toners
+          </button>
+          <button onclick="App.switchTab('assign')" data-tab="assign" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/60 flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="file-signature" class="w-3.5 h-3.5 text-amber-400"></i> Assign Equipment
+          </button>
+          <button onclick="App.switchTab('active-assignments')" data-tab="active-assignments" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/60 flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="users" class="w-3.5 h-3.5 text-purple-400"></i> Active Custody & Returns
+          </button>
+          <button onclick="App.switchTab('audit-log')" data-tab="audit-log" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/60 flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="history" class="w-3.5 h-3.5 text-rose-400"></i> Audit Log
+          </button>
+          <button onclick="App.switchTab('users')" data-tab="users" id="tabBtnUsers" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/60 flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-400"></i> Users & Privileges
+          </button>
+          <button onclick="App.switchTab('settings')" data-tab="settings" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700/60 flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="database" class="w-3.5 h-3.5 text-teal-400"></i> Backup & Export
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Body -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 lg:px-6 py-5 no-print overflow-x-hidden">
+
+    <!-- Toast Notification Box -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+      <div id="toastBox" class="flex items-center gap-3 px-4 py-3 rounded-lg shadow-xl text-white bg-slate-900 border border-slate-700">
+        <i id="toastIcon" data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
+        <span id="toastMessage" class="text-sm font-medium">Notification message</span>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: DASHBOARD OVERVIEW                                 -->
+    <!-- ========================================================= -->
+    <section id="tab-dashboard" class="tab-content space-y-6">
+      
+      <!-- Top Metric Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <!-- Total Hardware Assets -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Hardware Assets</p>
+            <h3 class="text-2xl font-bold text-slate-800 mt-1" id="statTotalDevices">0</h3>
+            <p class="text-xs text-slate-500 mt-1">Laptops, PCs, Printers, Monitors</p>
+          </div>
+          <div class="w-12 h-12 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+            <i data-lucide="server" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <!-- Available in Stock -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Available for Handover</p>
+            <h3 class="text-2xl font-bold text-emerald-600 mt-1" id="statAvailableDevices">0</h3>
+            <p class="text-xs text-emerald-600 font-medium mt-1">Ready in IT storage</p>
+          </div>
+          <div class="w-12 h-12 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <!-- Assigned / In Use -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Assigned to Employees</p>
+            <h3 class="text-2xl font-bold text-indigo-600 mt-1" id="statAssignedDevices">0</h3>
+            <p class="text-xs text-slate-500 mt-1">Under employee custody</p>
+          </div>
+          <div class="w-12 h-12 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="user-check" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <!-- Total Accessories Stock -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Accessories & Consumables</p>
+            <h3 class="text-2xl font-bold text-amber-600 mt-1" id="statTotalAccessories">0</h3>
+            <p class="text-xs text-slate-500 mt-1">Units in IT inventory</p>
+          </div>
+          <div class="w-12 h-12 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="boxes" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Low Stock Alerts Banner (if any) -->
+      <div id="lowStockBanner" class="hidden bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg shadow-sm">
+        <div class="flex items-start">
+          <div class="flex-shrink-0 text-amber-500 mt-0.5">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div class="ml-3 flex-1">
+            <h4 class="text-sm font-semibold text-amber-800">Low Stock Reorder Alerts:</h4>
+            <div id="lowStockList" class="mt-1 text-xs text-amber-700 flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two Column Layout: Categories & Quick Summary -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Hardware Distribution by Type -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200/80 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-sky-500"></i> Hardware Breakdown
+          </h3>
+          <div id="categoryBreakdown" class="space-y-3">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Recent Assignments List -->
+        <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+              <i data-lucide="file-check-2" class="w-4 h-4 text-indigo-500"></i> Recent Employee Handover Records
+            </h3>
+            <button onclick="App.switchTab('active-assignments')" class="text-xs text-sky-600 hover:text-sky-800 font-medium">View All &rarr;</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-600 font-semibold uppercase">
+                <tr>
+                  <th class="py-2.5 px-3">Voucher #</th>
+                  <th class="py-2.5 px-3">Employee</th>
+                  <th class="py-2.5 px-3">Device & S/N</th>
+                  <th class="py-2.5 px-3">Date</th>
+                  <th class="py-2.5 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="dashboardRecentAssignments" class="divide-y divide-slate-100">
+                <!-- Rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB: STOCK & QUANTITIES MASTER                            -->
+    <!-- ========================================================= -->
+    <section id="tab-stock" class="tab-content hidden space-y-4">
+      
+      <!-- Top Banner / Metric Summary -->
+      <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 p-6 rounded-2xl text-white shadow-md">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1">
+                <i data-lucide="boxes" class="w-3.5 h-3.5"></i> Warehouse Inventory Master
+              </span>
+            </div>
+            <h2 class="text-xl font-bold">Stock Levels & Quantities for Each Item</h2>
+            <p class="text-xs text-slate-300 mt-1">Real-time inventory quantities for PCs, laptops, printers, display cables, accessories, and toners.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="App.openBulkStockModal('device')" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition whitespace-nowrap">
+              <i data-lucide="package-plus" class="w-4 h-4"></i> Bulk Stock In (New Devices)
+            </button>
+            <button onclick="App.openBulkStockModal('accessory')" class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition whitespace-nowrap">
+              <i data-lucide="layers" class="w-4 h-4 text-emerald-400"></i> Restock Accessories
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Stat Counters Inside Stock Tab -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-5 border-t border-slate-700/60">
+          <div class="bg-slate-800/60 backdrop-blur-xs p-3 rounded-xl border border-slate-700/50">
+            <p class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Hardware In Storage</p>
+            <h4 class="text-2xl font-black text-emerald-400 mt-0.5" id="stockMetricAvailableHw">0</h4>
+            <p class="text-[11px] text-slate-400">Available to assign immediately</p>
+          </div>
+          <div class="bg-slate-800/60 backdrop-blur-xs p-3 rounded-xl border border-slate-700/50">
+            <p class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Hardware In Employee Custody</p>
+            <h4 class="text-2xl font-black text-sky-400 mt-0.5" id="stockMetricAssignedHw">0</h4>
+            <p class="text-[11px] text-slate-400">Currently assigned in use</p>
+          </div>
+          <div class="bg-slate-800/60 backdrop-blur-xs p-3 rounded-xl border border-slate-700/50">
+            <p class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Peripherals & Cables On-Hand</p>
+            <h4 class="text-2xl font-black text-amber-400 mt-0.5" id="stockMetricAccessoriesTotal">0</h4>
+            <p class="text-[11px] text-slate-400">Mice, keyboards, cables & toners</p>
+          </div>
+          <div class="bg-slate-800/60 backdrop-blur-xs p-3 rounded-xl border border-slate-700/50">
+            <p class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Low / Out of Stock Alerts</p>
+            <h4 class="text-2xl font-black text-rose-400 mt-0.5" id="stockMetricAlerts">0</h4>
+            <p class="text-[11px] text-slate-400">Items needing reordering</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters & Search Bar -->
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-400"></i>
+          <input type="text" id="stockSearchInput" oninput="App.renderStock()" placeholder="Search stock by Item Name, Model, Category, Location, or Serial Number..." class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+        </div>
+        <div class="flex items-center gap-2">
+          <!-- Classification Filter -->
+          <select id="stockCategoryFilter" onchange="App.renderStock()" class="border border-slate-200 rounded-lg text-sm px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 font-medium">
+            <option value="ALL">All Categories</option>
+            <option value="HARDWARE">All Hardware Assets (Laptops/PCs/Printers)</option>
+            <option value="CONSUMABLES">All Peripherals & Consumables</option>
+            <option value="Laptop">Laptops</option>
+            <option value="Desktop PC">Desktop PCs</option>
+            <option value="Printer">Printers</option>
+            <option value="Cable">Display & HDMI Cables</option>
+            <option value="Toner">Printer Toners</option>
+            <option value="Mouse">Mice</option>
+            <option value="Keyboard">Keyboards</option>
+          </select>
+
+          <!-- Stock Level Status Filter -->
+          <select id="stockStatusFilter" onchange="App.renderStock()" class="border border-slate-200 rounded-lg text-sm px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 font-medium">
+            <option value="ALL">All Stock Levels</option>
+            <option value="HEALTHY">In Stock (Healthy)</option>
+            <option value="LOW_STOCK">Low Stock Warning</option>
+            <option value="OUT_OF_STOCK">Out of Stock</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Master Stock Quantities Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 font-semibold uppercase text-xs border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Item & Specifications</th>
+                <th class="py-2.5 px-2.5">Category</th>
+                <th class="py-2.5 px-2.5">Location</th>
+                <th class="py-2.5 px-2.5 text-center font-bold text-slate-800">In Stock</th>
+                <th class="py-2.5 px-2.5 text-center text-slate-500">In Use</th>
+                <th class="py-2.5 px-2.5 text-center text-slate-500">Total</th>
+                <th class="py-2.5 px-2.5">Stock Status</th>
+                <th class="py-2.5 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="stockTableBody" class="divide-y divide-slate-100">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: HARDWARE & DEVICES (PC, Laptops, Printers)         -->
+    <!-- ========================================================= -->
+    <section id="tab-devices" class="tab-content hidden space-y-4">
+      
+      <!-- Filter Bar -->
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        
+        <!-- Search -->
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-400"></i>
+          <input type="text" id="deviceSearchInput" oninput="App.renderDevices()" placeholder="Search by Device Name, Serial Number, Asset Tag, or Employee..." class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent">
+        </div>
+
+        <!-- Category Filter -->
+        <div class="flex items-center gap-2">
+          <select id="deviceCategoryFilter" onchange="App.renderDevices()" class="border border-slate-200 rounded-lg text-sm px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="ALL">All Categories</option>
+            <option value="Laptop">Laptops</option>
+            <option value="Desktop PC">Desktop PCs</option>
+            <option value="Printer">Printers</option>
+            <option value="Monitor">Monitors</option>
+          </select>
+
+          <!-- Status Filter -->
+          <select id="deviceStatusFilter" onchange="App.renderDevices()" class="border border-slate-200 rounded-lg text-sm px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="ALL">All Statuses</option>
+            <option value="Available">Available (In Stock)</option>
+            <option value="Assigned">Assigned (In Use)</option>
+            <option value="In Maintenance">In Maintenance</option>
+            <option value="Retired">Retired</option>
+          </select>
+
+          <!-- Add Device Button -->
+          <button onclick="App.openAddDeviceModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition-all whitespace-nowrap">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Device
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Devices Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 font-semibold uppercase text-xs border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Asset Tag</th>
+                <th class="py-2.5 px-3">Device Model</th>
+                <th class="py-2.5 px-2.5">Category</th>
+                <th class="py-2.5 px-2.5">Serial #</th>
+                <th class="py-2.5 px-2.5">Status</th>
+                <th class="py-2.5 px-3">Current Custody / Location</th>
+                <th class="py-2.5 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="devicesTableBody" class="divide-y divide-slate-100">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: ACCESSORIES & TONERS INVENTORY                     -->
+    <!-- ========================================================= -->
+    <section id="tab-accessories" class="tab-content hidden space-y-4">
+      
+      <!-- Top Header / Filter -->
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">Accessories, Display Cables & Toners Inventory</h2>
+          <p class="text-xs text-slate-500">Track stock levels for mice, keyboards, HDMI/DP cables of varying lengths, and printer cartridges.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="accCategoryFilter" onchange="App.renderAccessories()" class="border border-slate-200 rounded-lg text-sm px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="ALL">All Accessory Types</option>
+            <option value="Mouse">Mice (Wired / Wireless)</option>
+            <option value="Keyboard">Keyboards (Wired / Wireless)</option>
+            <option value="Cable">Display & HDMI Cables</option>
+            <option value="Toner">Printer Toners</option>
+            <option value="Charger">Power Adapters</option>
+          </select>
+          <button onclick="App.openAddAccessoryModal()" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-all whitespace-nowrap">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Accessory Item
+          </button>
+        </div>
+      </div>
+
+      <!-- Accessories Cards Grid -->
+      <div id="accessoriesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Rendered by JS -->
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: ASSIGN EQUIPMENT (CHECK-OUT FORM)                   -->
+    <!-- ========================================================= -->
+    <section id="tab-assign" class="tab-content hidden">
+      
+      <div class="max-w-4xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
+        
+        <!-- Form Header -->
+        <div class="bg-gradient-to-r from-slate-900 to-indigo-950 p-6 text-white">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30 mb-2">
+                <i data-lucide="check-square" class="w-3.5 h-3.5"></i> IT Asset Allocation Protocol
+              </span>
+              <h2 class="text-xl font-bold">Assign Equipment to Employee</h2>
+              <p class="text-xs text-slate-300 mt-1">Enter employee details, choose hardware asset, attach accessories, and generate official handover custody sheet.</p>
+            </div>
+            <div class="hidden sm:block text-slate-400">
+              <i data-lucide="file-signature" class="w-12 h-12 text-sky-400/80"></i>
+            </div>
+          </div>
+        </div>
+
+        <form id="assignmentForm" onsubmit="App.handleAssignmentSubmit(event)" class="p-6 space-y-6">
+
+          <!-- Section 1: Employee Information -->
+          <div>
+            <div class="flex items-center gap-2 pb-2 mb-4 border-b border-slate-200">
+              <div class="w-6 h-6 rounded-full bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center">1</div>
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">End-User / Employee Information</h3>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Employee ID <span class="text-rose-500">*</span></label>
+                <input type="text" id="asgEmpId" required placeholder="e.g. EMP-1090" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name <span class="text-rose-500">*</span></label>
+                <input type="text" id="asgEmpName" required placeholder="e.g. Mostafa Ali" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Position / Job Title <span class="text-rose-500">*</span></label>
+                <input type="text" id="asgEmpPosition" required placeholder="e.g. Senior Backend Engineer" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Department <span class="text-rose-500">*</span></label>
+                <select id="asgEmpDept" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none bg-white">
+                  <option value="">Select Department...</option>
+                  <option value="Software Engineering">Software Engineering</option>
+                  <option value="IT & Infrastructure">IT & Infrastructure</option>
+                  <option value="Finance & Accounting">Finance & Accounting</option>
+                  <option value="Human Resources">Human Resources</option>
+                  <option value="Sales & Business Development">Sales & Business Development</option>
+                  <option value="Design & Marketing">Design & Marketing</option>
+                  <option value="Customer Support & Operations">Customer Support & Operations</option>
+                  <option value="Legal & Compliance">Legal & Compliance</option>
+                  <option value="Executive Management">Executive Management</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Work Location / Desk <span class="text-rose-500">*</span></label>
+                <input type="text" id="asgEmpLocation" required placeholder="e.g. HQ Floor 4 - Desk 22 (or Remote)" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Employee Email / Contact</label>
+                <input type="email" id="asgEmpEmail" placeholder="employee@company.com" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none">
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 2: Device Selection (Available stock) -->
+          <div>
+            <div class="flex items-center gap-2 pb-2 mb-4 border-b border-slate-200">
+              <div class="w-6 h-6 rounded-full bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center">2</div>
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">Select Primary Device (Hardware)</h3>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Choose Hardware Asset (Available in Stock) <span class="text-rose-500">*</span></label>
+                <select id="asgDeviceId" required onchange="App.handleDeviceSelectionChange()" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none bg-white">
+                  <!-- Populated by JS -->
+                </select>
+              </div>
+
+              <!-- Selected Device Detail Preview Card -->
+              <div id="asgDevicePreview" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                  <div>
+                    <h4 class="text-sm font-bold text-slate-800" id="prevDevName">-</h4>
+                    <p class="text-xs text-slate-600 mt-0.5" id="prevDevSpecs">-</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs px-2.5 py-1 font-mono font-bold bg-white text-slate-700 border border-slate-300 rounded shadow-xs" id="prevDevSN">S/N: -</span>
+                    <span class="text-xs px-2.5 py-1 font-semibold rounded-md badge-available">In Stock</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3: Additional Accessories & Consumables -->
+          <div>
+            <div class="flex items-center justify-between pb-2 mb-4 border-b border-slate-200">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-full bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center">3</div>
+                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">Attach Accessories & Consumables</h3>
+              </div>
+              <span class="text-xs text-slate-500">Mice, Keyboards, Display Cables, Toners, Chargers</span>
+            </div>
+
+            <div class="space-y-3" id="asgAccessoriesList">
+              <!-- Rendered by JS dynamically with checkboxes and quantity pickers -->
+            </div>
+          </div>
+
+          <!-- Section 4: Handover Details & Signoff -->
+          <div>
+            <div class="flex items-center gap-2 pb-2 mb-4 border-b border-slate-200">
+              <div class="w-6 h-6 rounded-full bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center">4</div>
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">Handover Metadata & Helpdesk Officer</h3>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Handover Date <span class="text-rose-500">*</span></label>
+                <input type="date" id="asgDate" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  Issuing IT Helpdesk Officer <span class="text-rose-500">*</span>
+                  <span class="text-[10px] text-sky-600 font-normal ml-1">(Printed on Receiving Paper)</span>
+                </label>
+                <div class="relative">
+                  <input type="text" id="asgOfficer" required readonly class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-slate-50 font-semibold text-slate-800 cursor-not-allowed">
+                  <div class="absolute right-2.5 top-2 text-xs text-sky-600 font-bold flex items-center gap-1">
+                    <i data-lucide="lock" class="w-3.5 h-3.5"></i> Active User
+                  </div>
+                </div>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Handover Notes / Purpose</label>
+                <textarea id="asgNotes" rows="2" placeholder="e.g. New employee standard laptop provisioning with external display cables and mouse." class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Submit Buttons -->
+          <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+            <button type="button" onclick="App.resetAssignmentForm()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800">Clear Form</button>
+            <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold shadow-md transition-all">
+              <i data-lucide="check" class="w-4 h-4"></i> Complete Handover & Generate Custody Receipt
+            </button>
+          </div>
+
+        </form>
+
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 5: ACTIVE CUSTODY & RETURNS                           -->
+    <!-- ========================================================= -->
+    <section id="tab-active-assignments" class="tab-content hidden space-y-4">
+      
+      <!-- Filter Bar -->
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-400"></i>
+          <input type="text" id="custodySearchInput" oninput="App.renderCustody()" placeholder="Search by Employee ID, Name, Department, Device Serial Number, or Voucher #..." class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="custodyStatusFilter" onchange="App.renderCustody()" class="border border-slate-200 rounded-lg text-sm px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="Active">Active Custody Only</option>
+            <option value="Returned">Returned / Inactive</option>
+            <option value="ALL">All Records</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Custody Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 font-semibold uppercase text-xs border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Voucher Ref</th>
+                <th class="py-2.5 px-3">Employee Details</th>
+                <th class="py-2.5 px-3">Device & S/N</th>
+                <th class="py-2.5 px-2.5">Accessories</th>
+                <th class="py-2.5 px-2.5">Assigned Date</th>
+                <th class="py-2.5 px-2.5">Status</th>
+                <th class="py-2.5 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="custodyTableBody" class="divide-y divide-slate-100">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 6: AUDIT LOG                                          -->
+    <!-- ========================================================= -->
+    <section id="tab-audit-log" class="tab-content hidden space-y-4">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">System Activity & Custody Audit Trail</h2>
+          <p class="text-xs text-slate-500">Immutable chronological record of asset handovers, returns, and inventory modifications.</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 font-semibold uppercase text-xs border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Timestamp</th>
+                <th class="py-2.5 px-3">Action Type</th>
+                <th class="py-2.5 px-3">Description / Details</th>
+                <th class="py-2.5 px-3">Performed By</th>
+              </tr>
+            </thead>
+            <tbody id="auditLogTableBody" class="divide-y divide-slate-100 font-mono text-xs">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 8: USERS & PRIVILEGES (ADMIN ONLY)                    -->
+    <!-- ========================================================= -->
+    <section id="tab-users" class="tab-content hidden space-y-4">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300">
+              Administrator Only
+            </span>
+          </div>
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-5 h-5 text-amber-500"></i> IT Department Users & Role-Based Access
+          </h2>
+          <p class="text-xs text-slate-500">Only system Administrators have permission to create users, assign roles, and configure privileges. The active user's name is automatically printed on handover receiving papers.</p>
+        </div>
+        <button onclick="App.openCreateUserModal()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition-all whitespace-nowrap self-start sm:self-auto">
+          <i data-lucide="user-plus" class="w-4 h-4"></i> Create New User
+        </button>
+      </div>
+
+      <!-- Users Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 font-semibold uppercase text-xs border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">User</th>
+                <th class="py-2.5 px-3">Full Name (On Receiving Paper)</th>
+                <th class="py-2.5 px-2.5">Role</th>
+                <th class="py-2.5 px-2.5">Privileges</th>
+                <th class="py-2.5 px-2.5">Created Date</th>
+                <th class="py-2.5 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody" class="divide-y divide-slate-100">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 7: BACKUP & EXPORT SETTINGS                           -->
+    <!-- ========================================================= -->
+    <section id="tab-settings" class="tab-content hidden space-y-6">
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        <!-- CSV Export Options -->
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-800">Export Reports (CSV / Excel)</h3>
+              <p class="text-xs text-slate-500">Download formatted reports for audit & management.</p>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2">
+            <button onclick="App.exportDevicesCSV()" class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition">
+              <span class="flex items-center gap-2"><i data-lucide="download" class="w-4 h-4 text-emerald-600"></i> Export All Hardware Assets (CSV)</span>
+              <span class="text-xs text-slate-400">.csv</span>
+            </button>
+            <button onclick="App.exportAssignmentsCSV()" class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition">
+              <span class="flex items-center gap-2"><i data-lucide="download" class="w-4 h-4 text-emerald-600"></i> Export All Custody & Handover Logs (CSV)</span>
+              <span class="text-xs text-slate-400">.csv</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Full Database Backup (JSON) -->
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+              <i data-lucide="database" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-800">Database Backup & Restore</h3>
+              <p class="text-xs text-slate-500">Save a complete snapshot or import previous database.</p>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2">
+            <button onclick="App.exportFullBackupJSON()" class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-semibold rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition">
+              <span class="flex items-center gap-2"><i data-lucide="save" class="w-4 h-4"></i> Download Full JSON Backup</span>
+              <span class="text-xs">.json</span>
+            </button>
+
+            <div>
+              <input type="file" id="importJsonFileInput" accept=".json" class="hidden" onchange="App.handleImportJSON(event)">
+              <button onclick="document.getElementById('importJsonFileInput').click()" class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition">
+                <span class="flex items-center gap-2"><i data-lucide="upload" class="w-4 h-4 text-indigo-600"></i> Restore from JSON Backup</span>
+                <span class="text-xs text-slate-400">Upload</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Factory Reset -->
+      <div class="bg-rose-50/50 p-6 rounded-xl border border-rose-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h4 class="text-sm font-bold text-rose-800 flex items-center gap-2">
+            <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-600"></i> Reset Database to Demo Defaults
+          </h4>
+          <p class="text-xs text-rose-700 mt-1">Clears existing customized data and reloads the default seed sample inventory.</p>
+        </div>
+        <button onclick="App.resetToDemoData()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-500 text-white shadow-xs transition">
+          Reset Demo Data
+        </button>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: ADD / EDIT HARDWARE DEVICE                         -->
+  <!-- ========================================================= -->
+  <div id="deviceModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
+        <h3 class="text-base font-bold flex items-center gap-2" id="deviceModalTitle">
+          <i data-lucide="laptop" class="w-5 h-5 text-sky-400"></i> Add Hardware Device
+        </h3>
+        <button onclick="App.closeDeviceModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="deviceForm" onsubmit="App.saveDevice(event)" class="p-5 space-y-4">
+        <input type="hidden" id="devEditId">
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+            <select id="devFormCategory" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+              <option value="Laptop">Laptop</option>
+              <option value="Desktop PC">Desktop PC</option>
+              <option value="Printer">Printer</option>
+              <option value="Monitor">Monitor</option>
+              <option value="Server">Server</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Asset Tag</label>
+            <input type="text" id="devFormAssetTag" placeholder="e.g. AST-2024-015" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Brand *</label>
+            <input type="text" id="devFormBrand" required placeholder="e.g. Lenovo, Dell, HP, Canon" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Model / Name *</label>
+            <input type="text" id="devFormModel" required placeholder="e.g. ThinkPad T14s, LaserJet Pro" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Serial Number (S/N) *</label>
+          <input type="text" id="devFormSN" required placeholder="e.g. PF49XK21 (unique hardware serial)" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm font-mono uppercase">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status *</label>
+            <select id="devFormStatus" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+              <option value="Available">Available (In Stock)</option>
+              <option value="In Maintenance">In Maintenance</option>
+              <option value="Retired">Retired / Scrapped</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Condition</label>
+            <select id="devFormCondition" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+              <option value="New">Brand New</option>
+              <option value="Good">Good Working Order</option>
+              <option value="Fair">Fair / Signs of Wear</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Technical Specs & Notes</label>
+          <input type="text" id="devFormSpecs" placeholder="e.g. Core i7, 16GB RAM, 512GB SSD, Toner 58A" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="App.closeDeviceModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Cancel</button>
+          <button type="submit" class="px-5 py-2 text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-lg shadow">Save Device</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: ADD / EDIT ACCESSORY                               -->
+  <!-- ========================================================= -->
+  <div id="accessoryModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
+        <h3 class="text-base font-bold flex items-center gap-2">
+          <i data-lucide="cable" class="w-5 h-5 text-emerald-400"></i> Add Accessory / Toner Item
+        </h3>
+        <button onclick="App.closeAccessoryModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="accessoryForm" onsubmit="App.saveAccessory(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+          <select id="accFormCategory" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+            <option value="Mouse">Mouse (Wired / Wireless)</option>
+            <option value="Keyboard">Keyboard (Wired / Wireless)</option>
+            <option value="Cable">Display / HDMI / DP Cable</option>
+            <option value="Toner">Printer Toner / Drum</option>
+            <option value="Charger">Laptop Charger / Adapter</option>
+            <option value="Accessory">Other Accessory</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Item Title / Name *</label>
+          <input type="text" id="accFormName" required placeholder="e.g. HDMI to DisplayPort Cable (1.8m)" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Brand / Model</label>
+            <input type="text" id="accFormBrand" placeholder="e.g. Logitech, HP, UGREEN" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Connectivity / Spec</label>
+            <input type="text" id="accFormConn" placeholder="e.g. 1.8m, 4K@60Hz, Wireless 2.4G" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Initial Stock Quantity *</label>
+            <input type="number" id="accFormStock" required min="0" value="10" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Low-Stock Alert Level</label>
+            <input type="number" id="accFormThreshold" required min="1" value="4" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="App.closeAccessoryModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Cancel</button>
+          <button type="submit" class="px-5 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg shadow">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: ADJUST STOCK (+ / -)                               -->
+  <!-- ========================================================= -->
+  <div id="stockAdjustModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white p-4 flex items-center justify-between">
+        <h3 class="text-sm font-bold flex items-center gap-2">
+          <i data-lucide="package-plus" class="w-4 h-4 text-amber-400"></i> Adjust Inventory Stock
+        </h3>
+        <button onclick="App.closeStockAdjustModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="stockAdjustForm" onsubmit="App.handleStockAdjustSubmit(event)" class="p-5 space-y-3">
+        <input type="hidden" id="adjustItemId">
+        <div>
+          <label class="text-xs text-slate-500">Item</label>
+          <p class="text-sm font-bold text-slate-800" id="adjustItemName">-</p>
+          <p class="text-xs text-slate-600">Current Stock: <span id="adjustItemCurrentStock" class="font-bold text-sky-600">0</span></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Adjustment Type</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btnAdjustAdd" onclick="App.setAdjustMode(1)" class="py-1.5 px-3 rounded-lg border text-xs font-bold border-emerald-500 bg-emerald-50 text-emerald-700">+ Add Stock</button>
+            <button type="button" id="btnAdjustSub" onclick="App.setAdjustMode(-1)" class="py-1.5 px-3 rounded-lg border text-xs font-bold border-slate-200 text-slate-600">- Deduct Stock</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Quantity</label>
+          <input type="number" id="adjustQty" required min="1" value="1" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Reason / Note</label>
+          <input type="text" id="adjustReason" required placeholder="e.g. New shipment from supplier, or Damaged" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="App.closeStockAdjustModal()" class="px-3 py-1.5 text-xs font-semibold text-slate-600">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-lg shadow">Confirm Adjustment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: BULK STOCK INTAKE (DEVICES & ACCESSORIES)          -->
+  <!-- ========================================================= -->
+  <div id="bulkStockModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      
+      <!-- Modal Header -->
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-bold shadow">
+            <i data-lucide="package-plus" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">Bulk Stock Intake & Restock Shipment</h3>
+            <p class="text-xs text-slate-400">Receive multiple new devices with serial numbers or restock consumables in bulk</p>
+          </div>
+        </div>
+        <button onclick="App.closeBulkStockModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Mode Selector Tabs -->
+      <div class="bg-slate-100 p-2 border-b border-slate-200 flex flex-wrap gap-2">
+        <button type="button" id="bulkTabBtnDevice" onclick="App.switchBulkMode('device')" class="flex-1 min-w-[140px] py-2 px-3 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs flex items-center justify-center gap-2 border border-slate-200">
+          <i data-lucide="laptop" class="w-4 h-4 text-sky-600"></i>
+          <span>1. Paste Serial Numbers</span>
+        </button>
+        <button type="button" id="bulkTabBtnAccessory" onclick="App.switchBulkMode('accessory')" class="flex-1 min-w-[140px] py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/60 flex items-center justify-center gap-2 border border-transparent">
+          <i data-lucide="layers" class="w-4 h-4 text-emerald-600"></i>
+          <span>2. Restock Accessories</span>
+        </button>
+        <button type="button" id="bulkTabBtnExcel" onclick="App.switchBulkMode('excel')" class="flex-1 min-w-[140px] py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/60 flex items-center justify-center gap-2 border border-transparent">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-indigo-600"></i>
+          <span>3. Excel Sheet Template & Import</span>
+        </button>
+      </div>
+
+      <!-- Pane 1: Bulk Hardware Devices -->
+      <form id="bulkDeviceForm" onsubmit="App.handleBulkDeviceSubmit(event)" class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Device Category <span class="text-rose-500">*</span></label>
+            <select id="bulkDevCategory" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white font-medium">
+              <option value="Laptop">Laptop</option>
+              <option value="Desktop PC">Desktop PC</option>
+              <option value="Printer">Printer</option>
+              <option value="Monitor">Monitor</option>
+              <option value="Server">Server</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Brand <span class="text-rose-500">*</span></label>
+            <input type="text" id="bulkDevBrand" required placeholder="e.g. Lenovo, Dell, HP" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Model Name <span class="text-rose-500">*</span></label>
+            <input type="text" id="bulkDevModel" required placeholder="e.g. ThinkPad T14 Gen 4" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Hardware Specs & Config</label>
+            <input type="text" id="bulkDevSpecs" placeholder="e.g. Core i7-1365U, 16GB RAM, 512GB SSD" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Storage Location</label>
+            <input type="text" id="bulkDevLocation" value="IT Storage Room Shelf A-1" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">PO / Invoice #</label>
+            <input type="text" id="bulkDevPO" placeholder="e.g. PO-2026-904" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Supplier / Vendor</label>
+            <input type="text" id="bulkDevSupplier" placeholder="e.g. Dell Direct / Redington" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Purchase Date</label>
+            <input type="date" id="bulkDevDate" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+        </div>
+
+        <!-- Serial Numbers Multi-line Input -->
+        <div class="pt-2">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-bold text-slate-800 uppercase tracking-wider">
+              Hardware Serial Numbers (One Per Line) <span class="text-rose-500">*</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <span id="bulkSerialCountBadge" class="text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full">
+                0 serials detected
+              </span>
+              <button type="button" onclick="App.generateSampleSerials()" class="text-xs text-sky-600 hover:text-sky-800 underline">
+                + Paste 5 Test S/Ns
+              </button>
+            </div>
+          </div>
+          <textarea id="bulkSerialsInput" required rows="5" oninput="App.updateBulkSerialCount()" placeholder="Paste serial numbers from barcode scanner, supplier spreadsheet, or shipping carton:&#10;PF49X001&#10;PF49X002&#10;PF49X003" class="w-full p-3 border border-slate-300 rounded-xl text-sm font-mono uppercase focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+          <p class="text-[11px] text-slate-500 mt-1">Separate serials with new lines, commas, or spaces. The system will automatically generate sequential asset tags and check for duplicates.</p>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="App.closeBulkStockModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Cancel</button>
+          <button type="submit" class="px-6 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg shadow-md transition">
+            Add Batch of Devices to Stock
+          </button>
+        </div>
+      </form>
+
+      <!-- Pane 2: Bulk Accessories & Consumables Multi-Entry -->
+      <form id="bulkAccessoryForm" onsubmit="App.handleBulkAccessorySubmit(event)" class="p-6 space-y-4 hidden max-h-[75vh] overflow-y-auto">
+        <div class="grid grid-cols-2 gap-3 pb-2 border-b border-slate-200">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Shipment PO / Invoice #</label>
+            <input type="text" id="bulkAccPO" placeholder="e.g. PO-CABLES-2026" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Supplier / Notes</label>
+            <input type="text" id="bulkAccSupplier" placeholder="e.g. Monthly consumable restock" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-600 font-medium">Enter the received shipment quantities for any accessories, cables, or toners below:</p>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 font-semibold text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Item Description</th>
+                <th class="py-2.5 px-3">Category</th>
+                <th class="py-2.5 px-3">Current Stock</th>
+                <th class="py-2.5 px-3 w-32">+ Quantity Received</th>
+              </tr>
+            </thead>
+            <tbody id="bulkAccessoryTableBody" class="divide-y divide-slate-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="App.closeBulkStockModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Cancel</button>
+          <button type="submit" class="px-6 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg shadow-md transition">
+            Save Restock Quantities
+          </button>
+        </div>
+      </form>
+
+      <!-- Pane 3: Excel Sheet Templates & CSV Bulk Upload -->
+      <div id="bulkExcelPane" class="p-6 space-y-5 hidden max-h-[75vh] overflow-y-auto">
+        
+        <!-- Step 1: Download Templates -->
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+          <div class="flex items-center gap-2 text-slate-800 font-bold text-xs uppercase tracking-wider">
+            <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-[10px]">1</span>
+            <span>Download Pre-formatted Excel Templates (.csv)</span>
+          </div>
+          <p class="text-xs text-slate-500">Download the official template, fill in your hardware devices or accessories using Microsoft Excel or Google Sheets, and re-upload below to append them directly to inventory stock.</p>
+          
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <button type="button" onclick="App.downloadHardwareTemplate()" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 hover:border-indigo-400 bg-white hover:bg-indigo-50/40 text-left transition group">
+              <div>
+                <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="laptop" class="w-4 h-4 text-sky-600"></i>
+                  <span>Hardware Devices Template</span>
+                </div>
+                <div class="text-[10px] text-slate-400 mt-0.5">PCs, Laptops, Printers, S/Ns</div>
+              </div>
+              <span class="text-xs text-indigo-600 font-bold group-hover:underline flex items-center gap-1">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> .csv
+              </span>
+            </button>
+
+            <button type="button" onclick="App.downloadAccessoriesTemplate()" class="flex items-center justify-between p-3 rounded-lg border border-slate-200 hover:border-emerald-400 bg-white hover:bg-emerald-50/40 text-left transition group">
+              <div>
+                <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="cable" class="w-4 h-4 text-emerald-600"></i>
+                  <span>Accessories & Toners Template</span>
+                </div>
+                <div class="text-[10px] text-slate-400 mt-0.5">Cables, Toners, Mice, Keyboards</div>
+              </div>
+              <span class="text-xs text-emerald-600 font-bold group-hover:underline flex items-center gap-1">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> .csv
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Upload Target Selection & File Upload -->
+        <div class="p-4 bg-white border border-slate-200 rounded-xl space-y-3">
+          <div class="flex items-center gap-2 text-slate-800 font-bold text-xs uppercase tracking-wider">
+            <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-[10px]">2</span>
+            <span>Select Target & Upload Completed Spreadsheet</span>
+          </div>
+
+          <div class="flex items-center gap-4 text-xs font-semibold text-slate-700">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="csvTargetType" value="hardware" checked onchange="App.handleCsvTargetChange()" class="w-4 h-4 text-indigo-600">
+              <span>Hardware Devices (Append Serial Numbers)</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="csvTargetType" value="accessories" onchange="App.handleCsvTargetChange()" class="w-4 h-4 text-emerald-600">
+              <span>Accessories & Consumables (Restock Quantities)</span>
+            </label>
+          </div>
+
+          <div class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center bg-slate-50 hover:bg-indigo-50/30 transition cursor-pointer" onclick="document.getElementById('bulkCsvFileInput').click()">
+            <input type="file" id="bulkCsvFileInput" accept=".csv,.txt" class="hidden" onchange="App.handleCsvFileSelect(event)">
+            <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-500 mx-auto mb-2"></i>
+            <p class="text-xs font-bold text-slate-700" id="bulkCsvFileLabel">Click or Drag & Drop your completed CSV / Excel file here</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Accepts standard .csv exports from Excel or Google Sheets</p>
+          </div>
+        </div>
+
+        <!-- Step 3: Live Preview & Validation Table -->
+        <div id="bulkCsvPreviewContainer" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+              <i data-lucide="check-circle" class="w-4 h-4 text-emerald-500"></i>
+              <span id="bulkCsvPreviewTitle">Parsed Rows Preview</span>
+            </h4>
+            <span class="text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold" id="bulkCsvRowCountBadge">0 rows ready</span>
+          </div>
+
+          <div class="overflow-x-auto max-h-48 border border-slate-200 rounded-xl">
+            <table class="w-full text-left text-xs" id="bulkCsvPreviewTable">
+              <thead class="bg-slate-100 text-slate-600 font-semibold" id="bulkCsvPreviewHead"></thead>
+              <tbody class="divide-y divide-slate-100" id="bulkCsvPreviewBody"></tbody>
+            </table>
+          </div>
+
+          <div class="pt-2 flex justify-end gap-2">
+            <button type="button" onclick="App.cancelCsvPreview()" class="px-3 py-1.5 text-xs font-semibold text-slate-600">Cancel</button>
+            <button type="button" onclick="App.confirmCsvImport()" class="px-5 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg shadow transition flex items-center gap-1.5">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>Confirm & Append to Inventory Stock</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: SERIAL NUMBERS & CUSTODY EXPLORER                  -->
+  <!-- ========================================================= -->
+  <div id="serialModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold flex items-center gap-2">
+            <i data-lucide="laptop" class="w-5 h-5 text-sky-400"></i>
+            <span id="serialModalModelName">Model Serial Numbers</span>
+          </h3>
+          <p class="text-xs text-slate-400 mt-0.5" id="serialModalSpecs">-</p>
+        </div>
+        <button onclick="App.closeSerialModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="p-5 max-h-[70vh] overflow-y-auto space-y-3">
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 font-semibold text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Asset Tag</th>
+                <th class="py-2.5 px-3">Serial Number</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3">Condition</th>
+                <th class="py-2.5 px-3">Current Location / Custody</th>
+                <th class="py-2.5 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="serialTableBody" class="divide-y divide-slate-100">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: EMPLOYEE EXIT & ITEM-BY-ITEM RETURN CLEARANCE     -->
+  <!-- ========================================================= -->
+  <div id="returnModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      
+      <!-- Modal Header -->
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center font-bold text-slate-950 shadow">
+            <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">Employee Equipment Return & Offboarding Clearance</h3>
+            <p class="text-xs text-slate-400">Verify each returned device, cable, and accessory to automatically restock them into inventory</p>
+          </div>
+        </div>
+        <button onclick="App.closeReturnModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form id="itemizedReturnForm" onsubmit="App.handleItemizedReturnSubmit(event)" class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="returnAsgId">
+
+        <!-- Employee Info Summary Card -->
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Departing Employee / Custodian</span>
+            <span class="text-xs font-mono font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200" id="returnVoucherRef">Voucher: -</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div>
+              <p class="text-slate-400">Employee Name:</p>
+              <p class="font-bold text-slate-900" id="returnEmpName">-</p>
+            </div>
+            <div>
+              <p class="text-slate-400">Employee ID:</p>
+              <p class="font-mono font-bold text-slate-800" id="returnEmpId">-</p>
+            </div>
+            <div>
+              <p class="text-slate-400">Department:</p>
+              <p class="font-semibold text-slate-800" id="returnEmpDept">-</p>
+            </div>
+            <div>
+              <p class="text-slate-400">Handover Date:</p>
+              <p class="font-medium text-slate-700" id="returnOriginalDate">-</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 1: Primary Hardware Return -->
+        <div class="p-4 bg-white border border-slate-200 rounded-xl space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center text-xs font-bold">1</span>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800">Primary Hardware Device Return</h4>
+            </div>
+            <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-sky-700">
+              <input type="checkbox" id="returnDevCheck" checked onchange="App.handleReturnDeviceToggle()" class="w-4 h-4 text-sky-600 rounded">
+              <span>Device Received</span>
+            </label>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 bg-slate-50 rounded-lg">
+            <div>
+              <h5 class="text-sm font-bold text-slate-900" id="returnDevTitle">-</h5>
+              <p class="text-xs text-slate-500 font-mono mt-0.5" id="returnDevSN">S/N: -</p>
+            </div>
+            <div class="w-full sm:w-auto">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Hardware Physical Condition on Return:</label>
+              <select id="returnDevCondition" class="w-full sm:w-64 px-3 py-1.5 text-xs font-medium border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-sky-500">
+                <option value="Good">Good / Working Order (Restock to Available)</option>
+                <option value="Needs Repair">Needs Repair (Mark as In Maintenance)</option>
+                <option value="Damaged">Damaged / Broken (Mark as Retired/Scrapped)</option>
+                <option value="Lost">Lost / Not Returned by Employee</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Item-by-Item Accessories & Cables Return Checklist -->
+        <div class="p-4 bg-white border border-slate-200 rounded-xl space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold">2</span>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800">Itemized Accessories & Cables Return Checklist</h4>
+            </div>
+            <span class="text-xs text-emerald-600 font-semibold">Auto-restocks into inventory</span>
+          </div>
+
+          <p class="text-xs text-slate-500">Select the accessories received back from the employee. Verified good items will be automatically incremented back into active warehouse inventory.</p>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="py-2 px-3 w-10 text-center">Rcvd</th>
+                  <th class="py-2 px-3">Item Description</th>
+                  <th class="py-2 px-3 text-center">Issued Qty</th>
+                  <th class="py-2 px-3 w-28 text-center">Qty Returned</th>
+                  <th class="py-2 px-3">Return Condition</th>
+                  <th class="py-2 px-3 text-center">Restock?</th>
+                </tr>
+              </thead>
+              <tbody id="returnAccessoriesChecklistBody" class="divide-y divide-slate-100">
+                <!-- Rendered by JS dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Section 3: Clearance Signoff Metadata -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Clearance Return Date <span class="text-rose-500">*</span></label>
+            <input type="date" id="returnClearanceDate" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Receiving IT Officer (Active)</label>
+            <input type="text" id="returnClearanceOfficer" readonly class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-slate-50 font-semibold text-slate-800">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Offboarding / Clearance Notes</label>
+            <textarea id="returnClearanceNotes" rows="2" placeholder="e.g. Employee offboarded. Laptop wiped and tested functional. Returned mouse and charger. Missing HDMI cable." class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"></textarea>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="App.closeReturnModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Cancel</button>
+          <button type="submit" class="px-6 py-2.5 text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white rounded-lg shadow-md transition flex items-center gap-1.5">
+            <i data-lucide="check-check" class="w-4 h-4"></i>
+            <span>Complete Offboarding Return & Print Discharge Certificate</span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: PRINTABLE IT ASSET RETURN & CLEARANCE CERTIFICATE   -->
+  <!-- ========================================================= -->
+  <div id="clearanceModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      
+      <!-- Modal Controls (Hidden in Print) -->
+      <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between no-print">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-check-2" class="w-5 h-5 text-amber-400"></i>
+          <span class="text-sm font-bold">IT Asset Return & Offboarding Clearance Certificate</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-semibold shadow">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Certificate / Save PDF
+          </button>
+          <button onclick="App.closeClearanceModal()" class="text-slate-400 hover:text-white p-1.5"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+
+      <!-- Printable Certificate Body -->
+      <div id="printableClearance" class="p-8 bg-white text-slate-900">
+        <!-- Header -->
+        <div class="border-b-2 border-slate-900 pb-4 mb-6 flex items-start justify-between">
+          <div>
+            <h1 class="text-xl font-black tracking-tight text-slate-900 uppercase">COMPANY IT DEPARTMENT</h1>
+            <h2 class="text-sm font-bold text-amber-600 tracking-wide mt-0.5 uppercase">IT Asset Clearance & Return Discharge Certificate</h2>
+            <p class="text-xs text-slate-500">Employee Offboarding & Property Settlement Voucher</p>
+          </div>
+          <div class="text-right">
+            <div class="inline-block px-3 py-1 bg-amber-50 border border-amber-300 font-mono text-xs font-bold text-amber-900 rounded">
+              Ref: <span id="clrVoucherNo">CLR-2026-001</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Clearance Date: <span id="clrDate" class="font-medium">-</span></p>
+          </div>
+        </div>
+
+        <!-- Departing Employee Info -->
+        <div class="mb-5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-3 py-1.5 border border-slate-200">
+            1. Employee (Custodian) Information
+          </h3>
+          <table class="w-full text-xs mt-2 border border-slate-200">
+            <tbody>
+              <tr class="border-b border-slate-100">
+                <td class="py-1.5 px-2 font-semibold text-slate-600 w-1/4">Employee Name:</td>
+                <td class="py-1.5 px-2 font-bold text-slate-900 w-1/4" id="clrEmpName">-</td>
+                <td class="py-1.5 px-2 font-semibold text-slate-600 w-1/4">Employee ID:</td>
+                <td class="py-1.5 px-2 font-mono font-bold text-slate-900 w-1/4" id="clrEmpId">-</td>
+              </tr>
+              <tr>
+                <td class="py-1.5 px-2 font-semibold text-slate-600">Department:</td>
+                <td class="py-1.5 px-2 text-slate-800" id="clrEmpDept">-</td>
+                <td class="py-1.5 px-2 font-semibold text-slate-600">Position / Location:</td>
+                <td class="py-1.5 px-2 text-slate-800" id="clrEmpPos">-</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Primary Hardware Return Status -->
+        <div class="mb-5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-3 py-1.5 border border-slate-200">
+            2. Primary Hardware Return Status
+          </h3>
+          <table class="w-full text-xs mt-2 border border-slate-300">
+            <thead class="bg-slate-50 font-semibold text-slate-700">
+              <tr>
+                <th class="py-1.5 px-3 text-left border-b border-slate-300">Device Model</th>
+                <th class="py-1.5 px-3 text-left border-b border-slate-300">Serial Number</th>
+                <th class="py-1.5 px-3 text-left border-b border-slate-300">Asset Tag</th>
+                <th class="py-1.5 px-3 text-left border-b border-slate-300">Return Condition</th>
+                <th class="py-1.5 px-3 text-left border-b border-slate-300">Inventory Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="py-2 px-3 font-bold text-slate-900" id="clrDeviceName">-</td>
+                <td class="py-2 px-3 font-mono font-bold text-slate-900" id="clrDeviceSN">-</td>
+                <td class="py-2 px-3 font-mono text-slate-700" id="clrAssetTag">-</td>
+                <td class="py-2 px-3 font-semibold" id="clrDeviceCondition">-</td>
+                <td class="py-2 px-3 text-slate-700" id="clrDeviceNextStatus">-</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Accessories & Consumables Itemized Clearance Breakdown -->
+        <div class="mb-5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-3 py-1.5 border border-slate-200">
+            3. Peripherals, Cables & Accessories Settlement
+          </h3>
+          <table class="w-full text-xs mt-2 border border-slate-300">
+            <thead class="bg-slate-50 font-semibold text-slate-700">
+              <tr>
+                <th class="py-1.5 px-3 text-left border-b border-slate-300">Item Description</th>
+                <th class="py-1.5 px-3 text-center border-b border-slate-300">Issued</th>
+                <th class="py-1.5 px-3 text-center border-b border-slate-300">Returned</th>
+                <th class="py-1.5 px-3 text-left border-b border-slate-300">Condition</th>
+                <th class="py-1.5 px-3 text-center border-b border-slate-300">Restocked</th>
+              </tr>
+            </thead>
+            <tbody id="clrAccessoriesBody">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Formal Discharge Declaration -->
+        <div class="p-3 bg-slate-50 border border-slate-300 rounded text-[11px] leading-relaxed text-slate-600 mb-6">
+          <p class="font-bold text-slate-800 uppercase mb-0.5">IT Property Discharge Declaration:</p>
+          <p id="clrDeclarationText">
+            This certifies that the employee named above has surrendered company IT assets in accordance with company offboarding policies. Items marked as restocked have been checked in and returned to available inventory stock.
+          </p>
+        </div>
+
+        <!-- Signatures -->
+        <div class="grid grid-cols-2 gap-10 pt-4 border-t-2 border-slate-200">
+          <div>
+            <p class="text-xs font-semibold text-slate-700">Departing Employee Signature:</p>
+            <div class="h-14 border-b border-dashed border-slate-400 mt-4 flex items-end pb-1">
+              <span class="text-xs text-slate-400 italic">Signature</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Date: ____ / ____ / ________</p>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold text-slate-700">Receiving IT Helpdesk Officer:</p>
+            <div class="h-14 border-b border-dashed border-slate-400 mt-4 flex flex-col justify-end pb-1">
+              <span class="text-xs font-bold text-slate-900 font-mono" id="clrOfficerSignature">IT Representative</span>
+              <span class="text-[10px] text-emerald-700 italic">Official IT Clearance Verified</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Date: <span id="clrOfficerDate">-</span></p>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: OFFICIAL PRINTABLE EQUIPMENT HANDOVER RECEIPT      -->
+  <!-- ========================================================= -->
+  <div id="receiptModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      
+      <!-- Modal Top Controls (Hidden in Print) -->
+      <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between no-print">
+        <div class="flex items-center gap-2">
+          <i data-lucide="printer" class="w-5 h-5 text-sky-400"></i>
+          <span class="text-sm font-bold">IT Equipment Custody Agreement & Handover Receipt</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold shadow">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Document / Save PDF
+          </button>
+          <button onclick="App.closeReceiptModal()" class="text-slate-400 hover:text-white p-1.5"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+
+      <!-- Printable Document Canvas -->
+      <div id="printableReceipt" class="p-8 bg-white text-slate-900">
+        
+        <!-- Document Header -->
+        <div class="border-b-2 border-slate-900 pb-4 mb-6 flex items-start justify-between">
+          <div>
+            <h1 class="text-xl font-black tracking-tight text-slate-900 uppercase">COMPANY IT DEPARTMENT</h1>
+            <h2 class="text-sm font-bold text-sky-700 tracking-wide mt-0.5 uppercase">IT Equipment Handover & Custody Form</h2>
+            <p class="text-xs text-slate-500">Information Technology & Desktop Support Division</p>
+          </div>
+          <div class="text-right">
+            <div class="inline-block px-3 py-1 bg-slate-100 border border-slate-300 font-mono text-xs font-bold text-slate-800 rounded">
+              Ref: <span id="rcptCustodyNo">CUST-2024-001</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Issue Date: <span id="rcptIssueDate" class="font-medium">2024-02-18</span></p>
+          </div>
+        </div>
+
+        <!-- Employee / Custodian Details Box -->
+        <div class="mb-6">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-3 py-1.5 border border-slate-200">
+            1. Custodian (Employee) Details
+          </h3>
+          <table class="w-full text-xs mt-2">
+            <tbody>
+              <tr class="border-b border-slate-100">
+                <td class="py-1.5 px-2 font-semibold text-slate-600 w-1/4">Employee Name:</td>
+                <td class="py-1.5 px-2 font-bold text-slate-900 w-1/4" id="rcptEmpName">-</td>
+                <td class="py-1.5 px-2 font-semibold text-slate-600 w-1/4">Employee ID:</td>
+                <td class="py-1.5 px-2 font-mono font-bold text-slate-900 w-1/4" id="rcptEmpId">-</td>
+              </tr>
+              <tr class="border-b border-slate-100">
+                <td class="py-1.5 px-2 font-semibold text-slate-600">Job Title / Position:</td>
+                <td class="py-1.5 px-2 text-slate-800" id="rcptEmpPosition">-</td>
+                <td class="py-1.5 px-2 font-semibold text-slate-600">Department:</td>
+                <td class="py-1.5 px-2 text-slate-800" id="rcptEmpDept">-</td>
+              </tr>
+              <tr>
+                <td class="py-1.5 px-2 font-semibold text-slate-600">Work Location / Desk:</td>
+                <td class="py-1.5 px-2 text-slate-800" id="rcptEmpLocation">-</td>
+                <td class="py-1.5 px-2 font-semibold text-slate-600">Email:</td>
+                <td class="py-1.5 px-2 text-slate-800" id="rcptEmpEmail">-</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Assigned Hardware Asset Table -->
+        <div class="mb-6">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-3 py-1.5 border border-slate-200">
+            2. Primary Hardware Assigned
+          </h3>
+          <table class="w-full text-xs mt-2 border border-slate-300">
+            <thead class="bg-slate-50 font-semibold text-slate-700">
+              <tr>
+                <th class="py-2 px-3 text-left border-b border-slate-300">Asset Tag</th>
+                <th class="py-2 px-3 text-left border-b border-slate-300">Device Description</th>
+                <th class="py-2 px-3 text-left border-b border-slate-300">Hardware Serial #</th>
+                <th class="py-2 px-3 text-left border-b border-slate-300">Condition</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="py-2 px-3 font-mono font-bold text-slate-800" id="rcptAssetTag">-</td>
+                <td class="py-2 px-3">
+                  <div class="font-bold text-slate-900" id="rcptDeviceName">-</div>
+                  <div class="text-[11px] text-slate-500" id="rcptDeviceSpecs">-</div>
+                </td>
+                <td class="py-2 px-3 font-mono font-bold text-slate-900" id="rcptDeviceSN">-</td>
+                <td class="py-2 px-3 font-semibold text-emerald-700" id="rcptDeviceCondition">-</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Accessories & Consumables Allocated -->
+        <div class="mb-6">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-3 py-1.5 border border-slate-200">
+            3. Attached Peripherals, Display Cables & Accessories
+          </h3>
+          <table class="w-full text-xs mt-2 border border-slate-300">
+            <thead class="bg-slate-50 font-semibold text-slate-700">
+              <tr>
+                <th class="py-1.5 px-3 text-left border-b border-slate-300 w-12">Qty</th>
+                <th class="py-1.5 px-3 text-left border-b border-slate-300">Item Description</th>
+                <th class="py-1.5 px-3 text-left border-b border-slate-300">Category</th>
+                <th class="py-1.5 px-3 text-left border-b border-slate-300">Type / Connectivity</th>
+              </tr>
+            </thead>
+            <tbody id="rcptAccessoriesBody">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Terms & Custody Agreement Statement -->
+        <div class="p-3.5 bg-slate-50 border border-slate-300 rounded text-[11px] leading-relaxed text-slate-600 mb-8">
+          <h4 class="font-bold text-slate-900 uppercase mb-1">Acceptance of Responsibility & Equipment Policy:</h4>
+          <p>
+            The undersigned employee acknowledges receiving the equipment and accessories listed above in complete and working condition. The employee agrees to:
+            (1) Use the equipment strictly for company business in accordance with the IT Acceptable Use Policy;
+            (2) Take all reasonable precautions to safeguard the hardware from loss, damage, or unauthorized access;
+            (3) Promptly notify the IT Helpdesk in the event of theft, damage, or malfunction;
+            (4) Return all listed assets and accessories upon separation of employment or upon request by IT management.
+          </p>
+        </div>
+
+        <!-- Signature Blocks -->
+        <div class="grid grid-cols-2 gap-10 pt-4 border-t-2 border-slate-200">
+          <div>
+            <p class="text-xs font-semibold text-slate-700">Received By (Employee):</p>
+            <div class="h-16 border-b border-dashed border-slate-400 mt-6 flex items-end pb-1">
+              <span class="text-xs text-slate-400 italic">Signature</span>
+            </div>
+            <div class="mt-2 text-xs flex justify-between text-slate-600">
+              <span>Date: ____ / ____ / ________</span>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold text-slate-700">Issued By (IT Helpdesk Officer):</p>
+            <div class="h-16 border-b border-dashed border-slate-400 mt-6 flex flex-col justify-end pb-1">
+              <span class="text-xs font-bold text-slate-900 font-mono tracking-wide" id="rcptOfficerSignature">Amr (IT Administrator)</span>
+              <span class="text-[10px] text-emerald-700 italic">Official IT Custody Authorized</span>
+            </div>
+            <div class="mt-2 text-xs flex justify-between text-slate-600">
+              <span id="rcptOfficerName" class="font-bold text-slate-900">Amr</span>
+              <span>Date: <span id="rcptOfficerDate">-</span></span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: CREATE / EDIT USER & PRIVILEGES (ADMIN ONLY)       -->
+  <!-- ========================================================= -->
+  <div id="userModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
+        <h3 class="text-base font-bold flex items-center gap-2" id="userModalTitle">
+          <i data-lucide="user-plus" class="w-5 h-5 text-amber-400"></i> Create New User
+        </h3>
+        <button onclick="App.closeUserModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form id="userForm" onsubmit="App.handleUserSubmit(event)" class="p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+        <input type="hidden" id="userEditId">
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Username <span class="text-rose-500">*</span></label>
+            <input type="text" id="userFormUsername" required placeholder="e.g. ahmed_it" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm lowercase">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password <span class="text-rose-500">*</span></label>
+            <input type="password" id="userFormPassword" required placeholder="••••••••" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">
+            Full Name <span class="text-rose-500">*</span>
+            <span class="text-[10px] text-amber-600 font-medium ml-1">(Printed on Handover Receiving Papers)</span>
+          </label>
+          <input type="text" id="userFormFullName" required placeholder="e.g. Ahmed Mostafa" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm font-semibold text-slate-800">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Job Title</label>
+            <input type="text" id="userFormTitle" placeholder="e.g. Desktop Support Specialist" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+            <input type="email" id="userFormEmail" placeholder="user@company.com" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">User Role <span class="text-rose-500">*</span></label>
+          <select id="userFormRole" required onchange="App.handleUserRolePresetChange()" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white font-medium">
+            <option value="Technician">Technician (Can assign/return equipment & manage assets)</option>
+            <option value="Admin">Administrator (Full control including user management & reset)</option>
+            <option value="Viewer">Viewer (Read-only access to view inventory & reports)</option>
+          </select>
+        </div>
+
+        <!-- Custom Privileges Checklist -->
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+          <label class="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-2">User Privileges & Permissions:</label>
+          
+          <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
+            <input type="checkbox" id="privCanAssign" checked class="w-4 h-4 text-sky-600 rounded">
+            <span><strong>Can Assign Devices</strong> & issue legal handover receipts (Officer name stamped)</span>
+          </label>
+
+          <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
+            <input type="checkbox" id="privCanReturn" checked class="w-4 h-4 text-sky-600 rounded">
+            <span><strong>Can Process Asset Returns</strong> (Check-in & accessory restocking)</span>
+          </label>
+
+          <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
+            <input type="checkbox" id="privCanManageDevices" checked class="w-4 h-4 text-sky-600 rounded">
+            <span><strong>Can Manage Hardware</strong> (Add, edit specs, delete devices)</span>
+          </label>
+
+          <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
+            <input type="checkbox" id="privCanManageAccessories" checked class="w-4 h-4 text-sky-600 rounded">
+            <span><strong>Can Manage Accessories & Toners</strong> (Add items, adjust stock counts)</span>
+          </label>
+
+          <label class="flex items-center gap-2 text-xs text-slate-700">
+            <input type="checkbox" id="privCanManageUsers" class="w-4 h-4 text-amber-600 rounded">
+            <span><strong class="text-amber-800">Can Manage Users & Roles</strong> <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded font-bold border border-amber-300 ml-1">Admin Only</span></span>
+          </label>
+
+          <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
+            <input type="checkbox" id="privCanExportData" checked class="w-4 h-4 text-emerald-600 rounded">
+            <span><strong>Can Export Reports & Backups</strong> (CSV and JSON downloads)</span>
+          </label>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="App.closeUserModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800">Cancel</button>
+          <button type="submit" class="px-5 py-2 text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-lg shadow">Save User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: LOGIN / SWITCH USER                                -->
+  <!-- ========================================================= -->
+  <div id="loginModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-sky-600 flex items-center justify-center font-bold text-white">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">Sign In / Switch User</h3>
+            <p class="text-xs text-slate-400">Select an existing account or enter credentials</p>
+          </div>
+        </div>
+        <button onclick="App.closeLoginModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Quick Switch Accounts (Instant Demo Access) -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Quick Switch Account:</label>
+          <div class="space-y-2" id="quickLoginList">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="relative flex py-2 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-xs text-slate-400 uppercase font-semibold">Or Log In With Password</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <form id="loginForm" onsubmit="App.handleLoginSubmit(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+            <input type="text" id="loginUsername" required placeholder="e.g. amr" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm lowercase focus:ring-2 focus:ring-sky-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-sky-500">
+          </div>
+          <button type="submit" class="w-full py-2.5 px-4 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm shadow transition">
+            Sign In
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

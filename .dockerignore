@@ -1,0 +1,9 @@
+.git
+.gitignore
+.dockerignore
+run.bat
+server.py
+README.md
+PROMPT.md
+docker-compose.yml
+Dockerfile

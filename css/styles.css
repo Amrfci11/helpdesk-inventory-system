@@ -1,0 +1,142 @@
+/* Helpdesk IT Inventory System Custom Styles */
+
+/* Zero Horizontal Scroll - Ensures full visibility on all screens */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  margin: 0;
+  padding: 0;
+  scroll-behavior: smooth;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Ensure all flex and grid items never overflow parent containers */
+* {
+  box-sizing: border-box;
+}
+
+/* Fluid responsive table wrappers with clean inner containment */
+.responsive-table {
+  width: 100%;
+  max-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* Compact table cells for zero-scroll data density */
+.table-compact th, 
+.table-compact td {
+  padding: 0.5rem 0.625rem;
+  white-space: normal;
+  word-break: break-word;
+}
+
+/* Prevent layout blowing on pre/code/mono */
+.font-mono {
+  word-break: break-all;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Badge helpers */
+.badge-available {
+  background-color: #dcfce7;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+.badge-assigned {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+.badge-maintenance {
+  background-color: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+.badge-retired {
+  background-color: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
+/* Modal animation */
+.modal-overlay {
+  transition: opacity 0.25s ease;
+}
+.modal-content {
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+/* Quantity input spinner tweak */
+input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-outer-spin-button { 
+  opacity: 1;
+}
+
+/* -------------------------------------------------------------
+   PRINT STYLES FOR IT EQUIPMENT HANDOVER RECEIPT / CUSTODY FORM
+   ------------------------------------------------------------- */
+@media print {
+  /* Hide everything except the printable receipt modal content */
+  body * {
+    visibility: hidden;
+  }
+  
+  #printableReceipt, #printableReceipt * {
+    visibility: visible;
+  }
+
+  #printableReceipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 20px !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  /* Page break rules */
+  .receipt-container {
+    page-break-inside: avoid;
+  }
+
+  /* Force borders and colors in print */
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+  th, td {
+    border: 1px solid #333333 !important;
+    padding: 6px 10px !important;
+  }
+  th {
+    background-color: #f3f4f6 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
