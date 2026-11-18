@@ -20,6 +20,8 @@ const App = {
     this.updateAuthUI();
     this.renderAll();
     this.setupDefaults();
+    this.initSignatures();
+    this.populateWebhookSettings();
     lucide.createIcons();
   },
 
@@ -38,6 +40,129 @@ const App = {
     if (officerInput && user) {
       officerInput.value = `${user.fullName} (${user.title || user.role})`;
     }
+  },
+
+  // -------------------------------------------------------------
+  // DIGITAL SIGNATURE PADS (HTML5 CANVAS)
+  // -------------------------------------------------------------
+  signaturePads: {},
+
+  initSignatures() {
+    this.setupSignatureCanvas("canvasAsgEmpSignature", "hintAsgEmpSignature", "asgEmployee");
+    this.setupSignatureCanvas("canvasAsgOfficerSignature", "hintAsgOfficerSignature", "asgOfficer");
+    this.setupSignatureCanvas("canvasRetEmpSignature", "hintRetEmpSignature", "retEmployee");
+    this.setupSignatureCanvas("canvasRetOfficerSignature", "hintRetOfficerSignature", "retOfficer");
+  },
+
+  setupSignatureCanvas(canvasId, hintId, padKey) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const hint = document.getElementById(hintId);
+
+    // Set resolution & smooth rendering
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = (rect.width || 350) * dpr;
+    canvas.height = (rect.height || 100) * dpr;
+    ctx.scale(dpr, dpr);
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#0f172a";
+
+    let drawing = false;
+    let hasDrawn = false;
+
+    const getPos = (e) => {
+      const b = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - b.left,
+        y: clientY - b.top
+      };
+    };
+
+    const startDraw = (e) => {
+      drawing = true;
+      hasDrawn = true;
+      if (hint) hint.classList.add("hidden");
+      const pos = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+      if (e.cancelable && e.type.startsWith("touch")) e.preventDefault();
+    };
+
+    const drawMove = (e) => {
+      if (!drawing) return;
+      const pos = getPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      if (e.cancelable && e.type.startsWith("touch")) e.preventDefault();
+    };
+
+    const stopDraw = () => {
+      drawing = false;
+    };
+
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", drawMove);
+    window.addEventListener("mouseup", stopDraw);
+
+    canvas.addEventListener("touchstart", startDraw, { passive: false });
+    canvas.addEventListener("touchmove", drawMove, { passive: false });
+    window.addEventListener("touchend", stopDraw);
+
+    this.signaturePads[padKey] = {
+      canvas,
+      ctx,
+      hint,
+      hasDrawn: () => hasDrawn,
+      clear: () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasDrawn = false;
+        if (hint) hint.classList.remove("hidden");
+      },
+      toDataURL: () => {
+        if (!hasDrawn) return null;
+        return canvas.toDataURL("image/png");
+      },
+      drawStamp: (text) => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.font = "italic bold 16px 'Brush Script MT', cursive, sans-serif";
+        ctx.fillStyle = "#0369a1";
+        ctx.fillText(text, 25, 45);
+        ctx.font = "10px sans-serif";
+        ctx.fillStyle = "#0284c7";
+        ctx.fillText("✔ VERIFIED IT CUSTODIAN", 25, 65);
+        ctx.restore();
+        hasDrawn = true;
+        if (hint) hint.classList.add("hidden");
+      }
+    };
+  },
+
+  clearSignature(padKey) {
+    if (this.signaturePads[padKey]) {
+      this.signaturePads[padKey].clear();
+    }
+  },
+
+  useOfficerStamp(padKey) {
+    const user = Store.getCurrentUser();
+    const stampText = user ? `${user.fullName}` : "IT Custody Authorized";
+    if (this.signaturePads[padKey]) {
+      this.signaturePads[padKey].drawStamp(stampText);
+    }
+  },
+
+  getSignatureData(padKey) {
+    if (this.signaturePads[padKey]) {
+      return this.signaturePads[padKey].toDataURL();
+    }
+    return null;
   },
 
   updateAuthUI() {
@@ -852,6 +977,12 @@ const App = {
                 Assign
               </button>
             ` : ""}
+            <button onclick="App.openLifecycleModal('${d.id}')" title="Trace Life Cycle & Custody Journey" class="p-1 text-slate-400 hover:text-indigo-600 inline-block mr-0.5">
+              <i data-lucide="git-commit" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="App.openQrLabelModal('${d.id}')" title="Print QR Sticker Label" class="p-1 text-slate-400 hover:text-sky-600 inline-block mr-0.5">
+              <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+            </button>
             <button onclick="App.openEditDeviceModal('${d.id}')" title="Edit Specs" class="p-1 text-slate-400 hover:text-slate-700 inline-block">
               <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
             </button>
@@ -1039,6 +1170,10 @@ const App = {
     const officer = document.getElementById("asgOfficer").value.trim();
     const notes = document.getElementById("asgNotes").value.trim();
 
+    // Capture digital signatures if drawn
+    const empSig = this.getSignatureData("asgEmployee");
+    const officerSig = this.getSignatureData("asgOfficer");
+
     try {
       const newAssignment = Store.createAssignment({
         employee: {
@@ -1053,14 +1188,18 @@ const App = {
         selectedAccessories: selectedAccessories,
         helpdeskOfficer: officer,
         handoverNotes: notes,
-        dateAssigned: dateAssigned
+        dateAssigned: dateAssigned,
+        signatures: {
+          employee: empSig,
+          officer: officerSig
+        }
       });
 
       this.showToast(`Equipment assigned to ${empName} successfully!`);
       this.resetAssignmentForm();
       this.renderAll();
 
-      // Immediately launch the official printable custody voucher
+      // Immediately launch the official printable custody voucher with digital signatures
       this.openReceiptModal(newAssignment.id);
     } catch (err) {
       alert("Assignment failed: " + err.message);
@@ -1071,6 +1210,8 @@ const App = {
     document.getElementById("assignmentForm").reset();
     document.getElementById("asgDate").value = new Date().toISOString().split("T")[0];
     this.syncOfficerField();
+    this.clearSignature("asgEmployee");
+    this.clearSignature("asgOfficer");
     document.getElementById("asgDevicePreview").classList.add("hidden");
     document.querySelectorAll(".acc-checkbox").forEach(chk => {
       chk.checked = false;
@@ -1339,6 +1480,10 @@ const App = {
       };
     });
 
+    // Capture clearance signatures
+    const empSig = this.getSignatureData("retEmployee");
+    const officerSig = this.getSignatureData("retOfficer");
+
     try {
       const clearedAsg = Store.processItemizedReturn(asgId, {
         primaryDeviceReturned,
@@ -1346,7 +1491,11 @@ const App = {
         returnedAccessories,
         returnDate,
         returnNotes,
-        receivingOfficer: returnOfficer
+        receivingOfficer: returnOfficer,
+        signatures: {
+          employee: empSig,
+          officer: officerSig
+        }
       });
 
       this.closeReturnModal();
@@ -1430,6 +1579,36 @@ const App = {
     document.getElementById("clrOfficerSignature").textContent = `Verified & Signed by ${officer}`;
     document.getElementById("clrOfficerDate").textContent = clr.returnDate || asg.returnDate || new Date().toISOString().split("T")[0];
 
+    // Digital signature rendering for Clearance Certificate
+    const sigs = clr.signatures || asg.signatures || {};
+    const empSigImg = document.getElementById("clrEmpSignatureImg");
+    const empSigPlace = document.getElementById("clrEmpSignaturePlaceholder");
+    const empSignDate = document.getElementById("clrEmpSignDate");
+    if (empSignDate) empSignDate.textContent = clr.returnDate || asg.returnDate || new Date().toISOString().split("T")[0];
+    if (empSigImg) {
+      if (sigs.employee) {
+        empSigImg.src = sigs.employee;
+        empSigImg.classList.remove("hidden");
+        if (empSigPlace) empSigPlace.classList.add("hidden");
+      } else {
+        empSigImg.classList.add("hidden");
+        if (empSigPlace) empSigPlace.classList.remove("hidden");
+      }
+    }
+
+    const offSigImg = document.getElementById("clrOfficerSignatureImg");
+    const offSigText = document.getElementById("clrOfficerSignatureText");
+    if (offSigImg) {
+      if (sigs.officer) {
+        offSigImg.src = sigs.officer;
+        offSigImg.classList.remove("hidden");
+        if (offSigText) offSigText.classList.add("hidden");
+      } else {
+        offSigImg.classList.add("hidden");
+        if (offSigText) offSigText.classList.remove("hidden");
+      }
+    }
+
     document.getElementById("clearanceModal").classList.remove("hidden");
     lucide.createIcons();
   },
@@ -1468,6 +1647,38 @@ const App = {
     document.getElementById("rcptOfficerName").textContent = officerName;
     document.getElementById("rcptOfficerSignature").textContent = `Authorized & Signed by ${officerName}`;
     document.getElementById("rcptOfficerDate").textContent = asg.dateAssigned;
+
+    // Digital signature rendering for Handover Receipt
+    const sigs = asg.signatures || {};
+    const empSigImg = document.getElementById("rcptEmpSignatureImg");
+    const empSigPlace = document.getElementById("rcptEmpSignaturePlaceholder");
+    const empSignerName = document.getElementById("rcptEmpSignerName");
+    const empSignDate = document.getElementById("rcptEmpSignDate");
+    if (empSignerName) empSignerName.textContent = asg.employee.name;
+    if (empSignDate) empSignDate.textContent = asg.dateAssigned;
+    if (empSigImg) {
+      if (sigs.employee) {
+        empSigImg.src = sigs.employee;
+        empSigImg.classList.remove("hidden");
+        if (empSigPlace) empSigPlace.classList.add("hidden");
+      } else {
+        empSigImg.classList.add("hidden");
+        if (empSigPlace) empSigPlace.classList.remove("hidden");
+      }
+    }
+
+    const offSigImg = document.getElementById("rcptOfficerSignatureImg");
+    const offSigText = document.getElementById("rcptOfficerSignatureText");
+    if (offSigImg) {
+      if (sigs.officer) {
+        offSigImg.src = sigs.officer;
+        offSigImg.classList.remove("hidden");
+        if (offSigText) offSigText.classList.add("hidden");
+      } else {
+        offSigImg.classList.add("hidden");
+        if (offSigText) offSigText.classList.remove("hidden");
+      }
+    }
 
     // Attached accessories table
     const accTableBody = document.getElementById("rcptAccessoriesBody");
@@ -2048,14 +2259,14 @@ const App = {
     lucide.createIcons();
   },
 
-  handleLoginSubmit(event) {
+  async handleLoginSubmit(event) {
     event.preventDefault();
     const u = document.getElementById("loginUsername").value;
     const p = document.getElementById("loginPassword").value;
     const err = document.getElementById("loginErrorMsg");
 
     try {
-      const user = Store.login(u, p);
+      const user = await Store.login(u, p);
       const modal = document.getElementById("loginModal");
       if (modal) {
         modal.classList.add("hidden");
@@ -2064,6 +2275,8 @@ const App = {
       this.updateAuthUI();
       this.renderAll();
       this.setupDefaults();
+      this.initSignatures();
+      this.populateWebhookSettings();
       lucide.createIcons();
       this.showToast(`Welcome back, ${user.fullName}!`);
     } catch (error) {
@@ -2081,6 +2294,373 @@ const App = {
     Store.logout();
     this.openLoginModal();
     this.showToast("Signed out successfully. Please log in to continue.");
+  },
+
+  // -------------------------------------------------------------
+  // DEVICE LIFE CYCLE & CUSTODY JOURNEY TRACKER
+  // -------------------------------------------------------------
+  openLifecycleModal(deviceId) {
+    const dev = Store.getDeviceById(deviceId);
+    if (!dev) return;
+
+    const timeline = Store.getDeviceLifecycle(deviceId);
+
+    // Meta Header
+    document.getElementById("lifecycleModalDeviceName").textContent = dev.name;
+    document.getElementById("lifecycleModalDeviceMeta").textContent = `Asset Tag: ${dev.assetTag} • S/N: ${dev.serialNumber} • ${dev.category}`;
+    
+    // Status Badge
+    const badge = document.getElementById("lifecycleModalStatusBadge");
+    if (badge) {
+      badge.textContent = dev.status;
+      badge.className = `text-[10px] px-2.5 py-0.5 rounded-full font-bold ${
+        dev.status === "Available" ? "bg-emerald-100 text-emerald-800 border border-emerald-200" :
+        dev.status === "Assigned" ? "bg-indigo-100 text-indigo-800 border border-indigo-200" :
+        dev.status === "In Maintenance" ? "bg-amber-100 text-amber-800 border border-amber-200" : "bg-slate-100 text-slate-800 border border-slate-200"
+      }`;
+    }
+
+    // Top Overview Card
+    document.getElementById("lcCardStatus").textContent = dev.status;
+    document.getElementById("lcCardCondition").textContent = dev.condition || "Good";
+    document.getElementById("lcCardCustodian").textContent = (dev.status === "Assigned" && dev.assignedTo)
+      ? `${dev.assignedTo.name} (${dev.assignedTo.department})`
+      : `In IT Storage (${dev.location || "HQ"})`;
+    document.getElementById("lcCardTotalTransfers").textContent = timeline.length;
+
+    // Render Chronological Timeline
+    const container = document.getElementById("lifecycleTimelineContainer");
+    if (!container) return;
+
+    if (timeline.length === 0) {
+      container.innerHTML = `<p class="text-xs text-slate-400">No lifecycle events recorded for this device yet.</p>`;
+    } else {
+      container.innerHTML = timeline.map((evt, idx) => {
+        let dotColor = "bg-sky-500 ring-sky-100";
+        let iconName = "arrow-right";
+        let badgeClass = "bg-sky-50 text-sky-700 border-sky-200";
+
+        if (evt.type === "COMMISSIONED") {
+          dotColor = "bg-emerald-500 ring-emerald-100";
+          iconName = "package";
+          badgeClass = "bg-emerald-50 text-emerald-700 border-emerald-200";
+        } else if (evt.type === "DELIVERED") {
+          dotColor = "bg-sky-500 ring-sky-100";
+          iconName = "user-check";
+          badgeClass = "bg-sky-50 text-sky-700 border-sky-200";
+        } else if (evt.type === "RETURNED") {
+          dotColor = "bg-indigo-500 ring-indigo-100";
+          iconName = "rotate-ccw";
+          badgeClass = "bg-indigo-50 text-indigo-700 border-indigo-200";
+        } else if (evt.type === "REDELIVERED") {
+          dotColor = "bg-purple-500 ring-purple-100";
+          iconName = "refresh-cw";
+          badgeClass = "bg-purple-50 text-purple-700 border-purple-200";
+        } else if (evt.type === "MAINTENANCE") {
+          dotColor = "bg-amber-500 ring-amber-100";
+          iconName = "wrench";
+          badgeClass = "bg-amber-50 text-amber-700 border-amber-200";
+        }
+
+        return `
+          <div class="relative pl-6 group">
+            <!-- Timeline Pin / Dot -->
+            <div class="absolute -left-[1.375rem] top-1.5 w-6 h-6 rounded-full ${dotColor} ring-4 flex items-center justify-center text-white shadow-xs">
+              <i data-lucide="${iconName}" class="w-3 h-3"></i>
+            </div>
+
+            <!-- Event Card -->
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs hover:border-slate-300 transition">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-slate-800">${evt.title}</span>
+                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${badgeClass}">
+                    ${evt.type}
+                  </span>
+                </div>
+                <span class="text-xs font-mono font-medium text-slate-400">${evt.date}</span>
+              </div>
+
+              <p class="text-xs text-slate-600 mb-2 leading-relaxed">${evt.details}</p>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                <div>
+                  ${evt.voucherNumber ? `<span class="font-mono font-bold text-slate-700">Ref: ${evt.voucherNumber}</span>` : ""}
+                  ${evt.condition ? ` &bull; Condition: <strong class="text-slate-700">${evt.condition}</strong>` : ""}
+                </div>
+                <div>
+                  IT Officer: <strong class="text-slate-700">${evt.officer || "IT Support"}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("deviceLifecycleModal").classList.remove("hidden");
+    lucide.createIcons();
+  },
+
+  closeLifecycleModal() {
+    document.getElementById("deviceLifecycleModal").classList.add("hidden");
+  },
+
+  printLifecycleReport() {
+    window.print();
+  },
+
+  // -------------------------------------------------------------
+  // QR CODE ASSET STICKER LABEL GENERATOR
+  // -------------------------------------------------------------
+  openQrLabelModal(deviceId) {
+    const dev = Store.getDeviceById(deviceId);
+    if (!dev) return;
+
+    document.getElementById("qrLabelAssetTag").textContent = dev.assetTag;
+    document.getElementById("qrLabelDeviceName").textContent = dev.name;
+    document.getElementById("qrLabelSerial").textContent = `S/N: ${dev.serialNumber}`;
+
+    const qrContainer = document.getElementById("qrCodeContainer");
+    qrContainer.innerHTML = "";
+
+    // Generate high contrast QR Code
+    if (typeof QRCode !== "undefined") {
+      new QRCode(qrContainer, {
+        text: dev.assetTag,
+        width: 128,
+        height: 128,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    } else {
+      // Offline fallback high-contrast SVG
+      qrContainer.innerHTML = `
+        <svg viewBox="0 0 100 100" class="w-32 h-32">
+          <rect width="100" height="100" fill="#ffffff" />
+          <path d="M10 10h24v24h-24zM66 10h24v24h-24zM10 66h24v24h-24zM16 16h12v12h-12zM72 16h12v12h-12zM16 72h12v12h-12zM42 10h16v16h-16zM10 42h16v16h-16zM42 42h16v16h-16zM68 42h22v10h-22zM42 68h16v22h-16zM68 68h22v22h-22z" fill="#000000" />
+        </svg>
+      `;
+    }
+
+    document.getElementById("qrLabelModal").classList.remove("hidden");
+    lucide.createIcons();
+  },
+
+  closeQrLabelModal() {
+    document.getElementById("qrLabelModal").classList.add("hidden");
+  },
+
+  printQrLabel() {
+    window.print();
+  },
+
+  // -------------------------------------------------------------
+  // CAMERA BARCODE & QR SCANNER
+  // -------------------------------------------------------------
+  html5QrScanner: null,
+  activeScannedDevice: null,
+
+  openScannerModal() {
+    this.activeScannedDevice = null;
+    const resultCard = document.getElementById("scannerResultCard");
+    if (resultCard) resultCard.classList.add("hidden");
+    const manualInput = document.getElementById("manualScannerInput");
+    if (manualInput) {
+      manualInput.value = "";
+      setTimeout(() => manualInput.focus(), 200);
+    }
+    document.getElementById("scannerModal").classList.remove("hidden");
+    lucide.createIcons();
+  },
+
+  closeScannerModal() {
+    this.stopCameraScanning();
+    document.getElementById("scannerModal").classList.add("hidden");
+  },
+
+  async startCameraScanning() {
+    const video = document.getElementById("scannerVideo");
+    const placeholder = document.getElementById("scannerPlaceholder");
+    const overlay = document.getElementById("scannerAimOverlay");
+
+    try {
+      if (typeof Html5Qrcode !== "undefined") {
+        if (!this.html5QrScanner) {
+          this.html5QrScanner = new Html5Qrcode("scannerReader");
+        }
+        if (placeholder) placeholder.classList.add("hidden");
+        if (overlay) overlay.classList.remove("hidden");
+        await this.html5QrScanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            this.handleScanResult(decodedText);
+          },
+          () => {}
+        );
+      } else if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        if (video) {
+          video.srcObject = stream;
+          video.classList.remove("hidden");
+          video.play();
+        }
+        if (placeholder) placeholder.classList.add("hidden");
+        if (overlay) overlay.classList.remove("hidden");
+      }
+    } catch (e) {
+      this.showToast("Camera access unavailable. You can enter or scan with a USB barcode reader.");
+    }
+  },
+
+  stopCameraScanning() {
+    if (this.html5QrScanner) {
+      this.html5QrScanner.stop().catch(() => {});
+      this.html5QrScanner = null;
+    }
+    const video = document.getElementById("scannerVideo");
+    if (video && video.srcObject) {
+      video.srcObject.getTracks().forEach(t => t.stop());
+      video.srcObject = null;
+      video.classList.add("hidden");
+    }
+    const placeholder = document.getElementById("scannerPlaceholder");
+    if (placeholder) placeholder.classList.remove("hidden");
+    const overlay = document.getElementById("scannerAimOverlay");
+    if (overlay) overlay.classList.add("hidden");
+  },
+
+  handleScanResult(scannedCode) {
+    if (!scannedCode) return;
+    const code = scannedCode.trim().toUpperCase();
+    const devices = Store.getDevices();
+    const match = devices.find(d => 
+      (d.assetTag && d.assetTag.toUpperCase() === code) ||
+      (d.serialNumber && d.serialNumber.toUpperCase() === code) ||
+      (d.id && d.id.toUpperCase() === code)
+    );
+
+    if (match) {
+      this.activeScannedDevice = match;
+      this.showScannedDeviceMatch(match);
+      this.stopCameraScanning();
+    } else {
+      this.showToast(`No hardware asset found matching code: ${code}`);
+    }
+  },
+
+  handleManualScanSubmit() {
+    const input = document.getElementById("manualScannerInput");
+    if (!input || !input.value.trim()) return;
+    this.handleScanResult(input.value);
+  },
+
+  showScannedDeviceMatch(device) {
+    const card = document.getElementById("scannerResultCard");
+    if (!card) return;
+
+    document.getElementById("scannedDeviceName").textContent = device.name;
+    document.getElementById("scannedDeviceMeta").textContent = `Tag: ${device.assetTag} • S/N: ${device.serialNumber} • ${device.category}`;
+    
+    const badge = document.getElementById("scannedDeviceStatusBadge");
+    badge.textContent = device.status;
+    badge.className = `px-2 py-0.5 rounded-full text-xs font-bold ${
+      device.status === "Available" ? "bg-emerald-100 text-emerald-800" :
+      device.status === "Assigned" ? "bg-indigo-100 text-indigo-800" : "bg-slate-100 text-slate-800"
+    }`;
+
+    const assignBtn = document.getElementById("btnScanActionAssign");
+    if (assignBtn) {
+      assignBtn.style.display = device.status === "Available" ? "inline-block" : "none";
+    }
+
+    card.classList.remove("hidden");
+    lucide.createIcons();
+  },
+
+  handleScanAction(action) {
+    if (!this.activeScannedDevice) return;
+    const devId = this.activeScannedDevice.id;
+    this.closeScannerModal();
+
+    if (action === "assign") {
+      this.openAssignTab(devId);
+    } else if (action === "lifecycle") {
+      this.openLifecycleModal(devId);
+    } else if (action === "qr") {
+      this.openQrLabelModal(devId);
+    }
+  },
+
+  // -------------------------------------------------------------
+  // NOTIFICATIONS & WEBHOOKS CONTROLLER
+  // -------------------------------------------------------------
+  populateWebhookSettings() {
+    const settings = Store.getNotificationSettings();
+    const urlInput = document.getElementById("webhookUrlInput");
+    const daysSelect = document.getElementById("webhookWarrantyDays");
+    const chkLowStock = document.getElementById("webhookNotifyLowStock");
+    const chkWarranty = document.getElementById("webhookNotifyWarranty");
+    const chkAssign = document.getElementById("webhookNotifyAssignment");
+
+    if (urlInput) urlInput.value = settings.webhookUrl || "";
+    if (daysSelect) daysSelect.value = String(settings.warrantyThresholdDays || 60);
+    if (chkLowStock) chkLowStock.checked = !!settings.notifyLowStock;
+    if (chkWarranty) chkWarranty.checked = !!settings.notifyWarranty;
+    if (chkAssign) chkAssign.checked = !!settings.notifyAssignment;
+  },
+
+  saveWebhookSettings() {
+    const urlInput = document.getElementById("webhookUrlInput");
+    const daysSelect = document.getElementById("webhookWarrantyDays");
+    const chkLowStock = document.getElementById("webhookNotifyLowStock");
+    const chkWarranty = document.getElementById("webhookNotifyWarranty");
+    const chkAssign = document.getElementById("webhookNotifyAssignment");
+
+    const settings = {
+      webhookUrl: urlInput ? urlInput.value.trim() : "",
+      warrantyThresholdDays: daysSelect ? parseInt(daysSelect.value, 10) : 60,
+      notifyLowStock: chkLowStock ? chkLowStock.checked : true,
+      notifyWarranty: chkWarranty ? chkWarranty.checked : true,
+      notifyAssignment: chkAssign ? chkAssign.checked : true
+    };
+
+    Store.saveNotificationSettings(settings);
+    this.showToast("Notification and Webhook preferences saved successfully!");
+  },
+
+  async testWebhookAlert() {
+    const urlInput = document.getElementById("webhookUrlInput");
+    const url = urlInput ? urlInput.value.trim() : "";
+    if (!url) {
+      alert("Please enter a valid Webhook URL before testing.");
+      return;
+    }
+    this.saveWebhookSettings();
+    this.showToast("Dispatching test alert to Webhook...");
+    const success = await Store.triggerWebhookAlert(
+      "IT Helpdesk Alert",
+      "Webhook alert test connection verified from IT Helpdesk Inventory System."
+    );
+    if (success) {
+      this.showToast("Webhook test successful! Check your Teams/Slack channel.");
+    } else {
+      this.showToast("Webhook test sent (verify target channel).");
+    }
+  },
+
+  checkWarrantyAudit() {
+    const daysSelect = document.getElementById("webhookWarrantyDays");
+    const days = daysSelect ? parseInt(daysSelect.value, 10) : 60;
+    const upcoming = Store.checkExpiringWarranties(days);
+    if (upcoming.length === 0) {
+      alert(`All clear: No hardware assets have manufacturer warranties expiring within the next ${days} days.`);
+      return;
+    }
+    const list = upcoming.map(u => `• ${u.device.name} [S/N: ${u.device.serialNumber}] - Expires on ${u.warrantyUntil} (${u.daysLeft} days left)`).join("\n");
+    alert(`Hardware Warranty Audit Alert (${upcoming.length} device(s) expiring within ${days} days):\n\n${list}`);
   },
 
   // -------------------------------------------------------------

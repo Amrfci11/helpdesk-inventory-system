@@ -10,7 +10,30 @@ const Store = {
     ASSIGNMENTS: "HD_INV_ASSIGNMENTS_V1",
     LOGS: "HD_INV_LOGS_V1",
     USERS: "HD_INV_USERS_V1",
-    CURRENT_USER: "HD_INV_CURRENT_USER_V1"
+    CURRENT_USER: "HD_INV_CURRENT_USER_V1",
+    TOKEN: "HD_INV_JWT_TOKEN_V1",
+    WEBHOOKS: "HD_INV_WEBHOOKS_V1"
+  },
+
+  getToken() {
+    return localStorage.getItem(this.KEYS.TOKEN) || "";
+  },
+
+  setToken(token) {
+    if (token) {
+      localStorage.setItem(this.KEYS.TOKEN, token);
+    } else {
+      localStorage.removeItem(this.KEYS.TOKEN);
+    }
+  },
+
+  getAuthHeaders() {
+    const headers = { "Content-Type": "application/json" };
+    const token = this.getToken();
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    return headers;
   },
 
   async init() {
@@ -29,7 +52,9 @@ const Store = {
 
   async fetchFromBackend() {
     try {
-      const res = await fetch("/api/bootstrap");
+      const res = await fetch("/api/bootstrap", {
+        headers: this.getAuthHeaders()
+      });
       if (!res.ok) return;
       const data = await res.json();
       
@@ -62,7 +87,7 @@ const Store = {
       };
       await fetch("/api/sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: this.getAuthHeaders(),
         body: JSON.stringify(payload)
       });
       console.log("Initial seed data synced to PostgreSQL database.");
@@ -83,9 +108,13 @@ const Store = {
       };
       await fetch("/api/sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: this.getAuthHeaders(),
         body: JSON.stringify(payload)
       });
+    } catch (e) {
+      // Graceful offline fallback
+    }
+  },
     } catch (e) {
       // Graceful offline fallback
     }
@@ -234,19 +263,49 @@ const Store = {
     this.logAction("USER_DELETED", `Deleted user '${target.username}' (${target.fullName})`, current?.fullName || "Admin");
   },
 
-  login(username, password) {
+  async login(username, password) {
     const cleanUsername = (username || "").trim().toLowerCase();
+
+    // 1. Attempt secure JWT Login via PostgreSQL API if backend is online
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: cleanUsername, password: password })
+      });
+      if (res.ok) {
+        const authData = await res.json();
+        if (authData.token) {
+          this.setToken(authData.token);
+        }
+        if (authData.user) {
+          this.setCurrentUser(authData.user);
+          this.logAction("USER_LOGIN", `User '${authData.user.username}' (${authData.user.fullName}) authenticated with JWT token`, authData.user.fullName);
+          return authData.user;
+        }
+      } else if (res.status === 401) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.detail || "Invalid credentials.");
+      }
+    } catch (e) {
+      if (e.message && e.message.includes("Invalid")) {
+        throw e;
+      }
+      // If backend network error, fall back to offline/local user storage
+    }
+
+    // 2. Standalone offline fallback
     const user = this.getUserByUsername(cleanUsername);
 
     if (!user) {
       throw new Error("Invalid username. User does not exist.");
     }
-    if (user.password !== password) {
+    if (user.password && user.password !== password) {
       throw new Error("Invalid password. Please try again.");
     }
 
     this.setCurrentUser(user);
-    this.logAction("USER_LOGIN", `User '${user.username}' (${user.fullName}) logged in`, user.fullName);
+    this.logAction("USER_LOGIN", `User '${user.username}' (${user.fullName}) logged in (Local/Offline mode)`, user.fullName);
     return user;
   },
 
@@ -255,6 +314,7 @@ const Store = {
     if (user) {
       this.logAction("USER_LOGOUT", `User '${user.username}' logged out`, user.fullName);
     }
+    this.setToken(null);
     sessionStorage.removeItem(this.KEYS.CURRENT_USER);
     localStorage.removeItem(this.KEYS.CURRENT_USER);
   },
@@ -313,9 +373,106 @@ const Store = {
     this.apiSync();
   },
 
+  /**
+   * Device Life Cycle & Custody Timeline:
+   * Returns a complete chronological timeline for a device, detailing every handover,
+   * return, condition inspection, and redelivery.
+   */
+  getDeviceLifecycle(deviceId) {
+    const device = this.getDeviceById(deviceId);
+    if (!device) return [];
+
+    let events = Array.isArray(device.lifecycle) ? [...device.lifecycle] : [];
+
+    // 1. Initial Commissioning / Intake Event
+    const hasIntake = events.some(e => e.type === "COMMISSIONED");
+    if (!hasIntake) {
+      events.push({
+        id: `EVT-COMM-${device.id}`,
+        type: "COMMISSIONED",
+        date: device.purchaseDate || "2024-01-15",
+        title: "Device Commissioned & Intake to Inventory",
+        details: `Initial commissioning of ${device.name} [S/N: ${device.serialNumber}] in '${device.condition || "New"}' condition. Initial location: ${device.location || "IT Storage"}.`,
+        condition: device.condition || "New",
+        officer: "IT Procurement / Logistics",
+        badgeColor: "emerald"
+      });
+    }
+
+    // 2. Synthesize assignments (past & active)
+    const assignments = this.getAssignments().filter(a => a.device && (a.device.id === deviceId || a.deviceId === deviceId));
+    assignments.sort((a, b) => new Date(a.dateAssigned || a.date) - new Date(b.dateAssigned || b.date));
+
+    let deliveryCount = 0;
+    for (const asg of assignments) {
+      deliveryCount++;
+      const isRedelivery = deliveryCount > 1;
+      const assignEvtId = `EVT-ASG-${asg.id}`;
+      if (!events.some(e => e.id === assignEvtId || (e.voucherNumber && e.voucherNumber === (asg.custodyNumber || asg.assignmentNumber)))) {
+        events.push({
+          id: assignEvtId,
+          type: isRedelivery ? "REDELIVERED" : "DELIVERED",
+          date: asg.dateAssigned || asg.date,
+          title: isRedelivery ? "Equipment Redelivered & Reassigned" : "Equipment Delivered & Custody Assigned",
+          details: `Custody granted to ${asg.employee?.name || asg.employeeName} (${asg.employee?.id || asg.employeeId} - ${asg.employee?.department || asg.department}). Work Location: ${asg.employee?.location || asg.workLocation || "HQ"}.`,
+          employee: asg.employee || { name: asg.employeeName, id: asg.employeeId, department: asg.department },
+          officer: asg.helpdeskOfficer || asg.officerFullName || "IT Support Specialist",
+          voucherNumber: asg.custodyNumber || asg.assignmentNumber || asg.id,
+          badgeColor: isRedelivery ? "purple" : "sky",
+          signatures: asg.signatures || null
+        });
+      }
+
+      // Check for return event
+      if (asg.status === "Returned" || asg.returnDate) {
+        const retEvtId = `EVT-RET-${asg.id}`;
+        if (!events.some(e => e.id === retEvtId)) {
+          const retCond = asg.returnCondition || (asg.clearanceDetails && asg.clearanceDetails.primaryDeviceCondition) || "Good";
+          const retOfficer = (asg.clearanceDetails && asg.clearanceDetails.receivingOfficer) || asg.helpdeskOfficer || "IT Support";
+          const retVoucher = (asg.clearanceDetails && asg.clearanceDetails.clearanceVoucherNumber) || `CLR-RET-${asg.id}`;
+          events.push({
+            id: retEvtId,
+            type: "RETURNED",
+            date: asg.returnDate || asg.clearanceDetails?.returnDate || asg.date,
+            title: "Equipment Returned & Offboarding Clearance",
+            details: `Returned by ${asg.employee?.name || asg.employeeName}. Condition upon return: '${retCond}'. Restocked to IT custody. Notes: ${asg.returnNotes || asg.clearanceDetails?.notes || "Normal return"}.`,
+            employee: asg.employee || { name: asg.employeeName, id: asg.employeeId },
+            officer: retOfficer,
+            condition: retCond,
+            voucherNumber: retVoucher,
+            badgeColor: "indigo"
+          });
+        }
+      }
+    }
+
+    // Sort chronologically ascending
+    events.sort((a, b) => new Date(a.date) - new Date(b.date));
+    return events;
+  },
+
+  addDeviceLifecycleEvent(deviceId, eventData) {
+    const devices = this.getDevices();
+    const dev = devices.find(d => d.id === deviceId);
+    if (!dev) return;
+    if (!Array.isArray(dev.lifecycle)) dev.lifecycle = [];
+    const newEvent = {
+      id: `EVT-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      date: new Date().toISOString().split("T")[0],
+      ...eventData
+    };
+    dev.lifecycle.push(newEvent);
+    this.saveDevices(devices);
+    return newEvent;
+  },
+
   addDevice(deviceData) {
     const devices = this.getDevices();
     const newId = "DEV-" + (1000 + devices.length + 1);
+    const initialCondition = deviceData.condition || "New";
+    const initialPurchaseDate = deviceData.purchaseDate || new Date().toISOString().split("T")[0];
+    const initialSerial = (deviceData.serialNumber || "").trim().toUpperCase();
+
     const newDevice = {
       id: newId,
       assetTag: deviceData.assetTag || `AST-${new Date().getFullYear()}-${String(devices.length + 1).padStart(3, "0")}`,
@@ -323,14 +480,26 @@ const Store = {
       category: deviceData.category || "Laptop",
       brand: deviceData.brand || "",
       model: deviceData.model || deviceData.name,
-      serialNumber: (deviceData.serialNumber || "").trim().toUpperCase(),
+      serialNumber: initialSerial,
       status: deviceData.status || "Available",
-      condition: deviceData.condition || "New",
+      condition: initialCondition,
       specs: deviceData.specs || "",
       location: deviceData.location || "IT Storage",
-      purchaseDate: deviceData.purchaseDate || new Date().toISOString().split("T")[0],
+      purchaseDate: initialPurchaseDate,
       warrantyUntil: deviceData.warrantyUntil || "",
-      assignedTo: null
+      assignedTo: null,
+      lifecycle: [
+        {
+          id: `EVT-INIT-${newId}`,
+          type: "COMMISSIONED",
+          date: initialPurchaseDate,
+          title: "Device Commissioned & Intake to Inventory",
+          details: `Commissioned into department inventory in '${initialCondition}' condition at ${deviceData.location || "IT Storage"}.`,
+          condition: initialCondition,
+          officer: this.getCurrentUser()?.fullName || "IT Admin",
+          badgeColor: "emerald"
+        }
+      ]
     };
 
     // Check duplicate serial number
@@ -668,7 +837,7 @@ const Store = {
    * 1. Validates device availability
    * 2. Deducts selected accessory quantities from stock
    * 3. Changes device status to 'Assigned' and sets assignedTo
-   * 4. Creates and stores assignment voucher record
+   * 4. Creates and stores assignment voucher record with signatures and lifecycle tracking
    */
   createAssignment({
     employee,
@@ -676,7 +845,8 @@ const Store = {
     selectedAccessories = [],
     helpdeskOfficer = "IT Helpdesk Officer",
     handoverNotes = "",
-    dateAssigned = new Date().toISOString().split("T")[0]
+    dateAssigned = new Date().toISOString().split("T")[0],
+    signatures = {}
   }) {
     const devices = this.getDevices();
     const deviceIndex = devices.findIndex(d => d.id === deviceId);
@@ -716,18 +886,6 @@ const Store = {
     }
     this.saveAccessories(accessories);
 
-    // Update Device status
-    device.status = "Assigned";
-    device.assignedTo = {
-      employeeId: employee.id,
-      name: employee.name,
-      department: employee.department,
-      position: employee.position,
-      location: employee.location
-    };
-    devices[deviceIndex] = device;
-    this.saveDevices(devices);
-
     // Determine issuing Helpdesk Officer from logged-in session
     const currentUser = this.getCurrentUser();
     const officerDisplayName = currentUser
@@ -740,6 +898,40 @@ const Store = {
     const year = new Date().getFullYear();
     const assignmentId = `ASG-${year}-${String(count).padStart(3, "0")}`;
     const custodyNumber = `CUST-${year}-${String(count).padStart(3, "0")}`;
+
+    // Update Device status & append Life Cycle event
+    const pastAssignments = assignments.filter(a => a.device && a.device.id === device.id);
+    const isRedelivery = pastAssignments.length > 0;
+    if (!Array.isArray(device.lifecycle)) device.lifecycle = [];
+    device.lifecycle.push({
+      id: `EVT-ASG-${assignmentId}`,
+      type: isRedelivery ? "REDELIVERED" : "DELIVERED",
+      date: dateAssigned,
+      title: isRedelivery ? "Equipment Redelivered & Reassigned" : "Equipment Delivered & Custody Assigned",
+      details: `Custody granted to ${employee.name.trim()} (${employee.id.trim()} - ${employee.department.trim()}). Issued by ${officerDisplayName}. Voucher: ${custodyNumber}.`,
+      employee: {
+        id: employee.id.trim(),
+        name: employee.name.trim(),
+        department: employee.department.trim(),
+        position: employee.position.trim(),
+        location: employee.location.trim()
+      },
+      officer: officerDisplayName,
+      voucherNumber: custodyNumber,
+      notes: handoverNotes.trim(),
+      badgeColor: isRedelivery ? "purple" : "sky"
+    });
+
+    device.status = "Assigned";
+    device.assignedTo = {
+      employeeId: employee.id,
+      name: employee.name,
+      department: employee.department,
+      position: employee.position,
+      location: employee.location
+    };
+    devices[deviceIndex] = device;
+    this.saveDevices(devices);
 
     const assignmentRecord = {
       id: assignmentId,
@@ -769,6 +961,7 @@ const Store = {
       officerUsername: currentUser ? currentUser.username : "system",
       officerFullName: currentUser ? currentUser.fullName : officerDisplayName,
       handoverNotes: handoverNotes.trim(),
+      signatures: signatures || {},
       returnDate: null,
       returnCondition: null,
       returnNotes: null
@@ -1074,7 +1267,8 @@ const Store = {
     returnedAccessories = [], // array of { id, quantityReturned, condition: "Good"|"Damaged"|"Lost", restock: boolean }
     returnDate = new Date().toISOString().split("T")[0],
     returnNotes = "",
-    receivingOfficer = ""
+    receivingOfficer = "",
+    signatures = {}
   }) {
     const assignments = this.getAssignments();
     const asgIndex = assignments.findIndex(a => a.id === assignmentId);
@@ -1098,7 +1292,31 @@ const Store = {
       deviceNextStatus = "Retired";
     }
 
+    const year = new Date().getFullYear();
+    const clearanceVoucherNumber = `CLR-${year}-${String(assignments.length + 1).padStart(3, "0")}`;
+
+    const currentUser = this.getCurrentUser();
+    const finalOfficer = receivingOfficer.trim() || (currentUser ? `${currentUser.fullName} (${currentUser.title || currentUser.role})` : "IT Support Specialist");
+
     if (devIndex !== -1) {
+      if (!Array.isArray(devices[devIndex].lifecycle)) devices[devIndex].lifecycle = [];
+      devices[devIndex].lifecycle.push({
+        id: `EVT-RET-${clearanceVoucherNumber}`,
+        type: "RETURNED",
+        date: returnDate,
+        title: "Equipment Returned & Offboarding Clearance",
+        details: `Returned by ${assignment.employee.name} (${assignment.employee.id} - ${assignment.employee.department}). Condition upon return: '${primaryDeviceCondition}'. Next status: '${deviceNextStatus}'. Cleared by ${finalOfficer}.`,
+        employee: {
+          id: assignment.employee.id,
+          name: assignment.employee.name,
+          department: assignment.employee.department
+        },
+        condition: primaryDeviceCondition,
+        officer: finalOfficer,
+        voucherNumber: clearanceVoucherNumber,
+        notes: returnNotes,
+        badgeColor: "indigo"
+      });
       devices[devIndex].status = deviceNextStatus;
       devices[devIndex].condition = primaryDeviceCondition;
       devices[devIndex].assignedTo = null;
@@ -1139,12 +1357,6 @@ const Store = {
     const hasMissingAccessories = clearanceAccessories.some(a => a.quantityReturned < a.quantityOriginallyIssued || a.condition !== "Good");
     const clearanceStatus = (hasMissingDevice || hasMissingAccessories) ? "Partially Returned / With Deficiencies" : "Cleared in Full (Complete)";
 
-    const year = new Date().getFullYear();
-    const clearanceVoucherNumber = `CLR-${year}-${String(assignments.length + 1).padStart(3, "0")}`;
-
-    const currentUser = this.getCurrentUser();
-    const finalOfficer = receivingOfficer.trim() || (currentUser ? `${currentUser.fullName} (${currentUser.title || currentUser.role})` : "IT Support Specialist");
-
     // Update assignment record with full clearance documentation
     assignment.status = "Returned";
     assignment.returnDate = returnDate;
@@ -1159,6 +1371,7 @@ const Store = {
       primaryDeviceCondition: primaryDeviceCondition,
       primaryDeviceNextStatus: deviceNextStatus,
       accessoriesClearance: clearanceAccessories,
+      signatures: signatures || {},
       notes: returnNotes
     };
 
@@ -1308,6 +1521,84 @@ const Store = {
       ];
     });
     return [headers.join(","), ...rows.map(r => r.join(","))].join("\r\n");
+  },
+
+  // -------------------------------------------------------------
+  // NOTIFICATIONS & WEBHOOK INTEGRATIONS
+  // -------------------------------------------------------------
+  getNotificationSettings() {
+    try {
+      const stored = localStorage.getItem(this.KEYS.WEBHOOKS);
+      if (stored) return JSON.parse(stored);
+    } catch (e) {}
+    return {
+      webhookUrl: "",
+      channelName: "IT-Alerts",
+      notifyLowStock: true,
+      notifyWarranty: true,
+      notifyAssignment: true,
+      warrantyThresholdDays: 60
+    };
+  },
+
+  saveNotificationSettings(settings) {
+    localStorage.setItem(this.KEYS.WEBHOOKS, JSON.stringify(settings));
+    this.logAction("SETTINGS_UPDATED", "Updated Webhook & Notification preferences", this.getCurrentUser()?.fullName || "Admin");
+  },
+
+  async triggerWebhookAlert(title, message, type = "ALERT") {
+    const settings = this.getNotificationSettings();
+    if (!settings.webhookUrl || !settings.webhookUrl.trim()) return false;
+
+    // Use backend proxy to avoid browser CORS, with fallback
+    try {
+      const res = await fetch("/api/webhook/test", {
+        method: "POST",
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify({
+          url: settings.webhookUrl.trim(),
+          title: title,
+          message: message,
+          type: type
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return data.success;
+      }
+    } catch (e) {
+      // Direct POST fallback
+      try {
+        await fetch(settings.webhookUrl.trim(), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: `[${title}] ${message}` }),
+          mode: "no-cors"
+        });
+        return true;
+      } catch (err) {}
+    }
+    return false;
+  },
+
+  checkExpiringWarranties(daysThreshold = 60) {
+    const devices = this.getDevices();
+    const now = new Date();
+    const upcoming = [];
+
+    for (const d of devices) {
+      if (!d.warrantyUntil) continue;
+      const wDate = new Date(d.warrantyUntil);
+      const diffDays = Math.ceil((wDate - now) / (1000 * 60 * 60 * 24));
+      if (diffDays >= 0 && diffDays <= daysThreshold) {
+        upcoming.push({
+          device: d,
+          daysLeft: diffDays,
+          warrantyUntil: d.warrantyUntil
+        });
+      }
+    }
+    return upcoming.sort((a, b) => a.daysLeft - b.daysLeft);
   }
 };
 

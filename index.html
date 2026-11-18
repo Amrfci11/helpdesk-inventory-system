@@ -33,6 +33,10 @@
   <link rel="stylesheet" href="css/styles.css">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- QR Code Generator -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- HTML5 QR & Barcode Camera Scanner -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col font-sans">
 
@@ -57,6 +61,10 @@
 
         <!-- Right Action Shortcuts -->
         <div class="flex items-center flex-wrap gap-2">
+          <button onclick="App.openScannerModal()" id="btnHeaderScan" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow transition-all">
+            <i data-lucide="scan" class="w-3.5 h-3.5"></i>
+            <span>Scan QR / Barcode</span>
+          </button>
           <button onclick="App.openBulkStockModal('device')" id="btnHeaderBulkStock" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow transition-all">
             <i data-lucide="package-plus" class="w-3.5 h-3.5"></i>
             <span>Bulk Stock In</span>
@@ -90,6 +98,8 @@
             </button>
           </div>
         </div>
+
+
 
       </div>
     </div>
@@ -197,6 +207,8 @@
           </div>
         </div>
 
+
+
       </div>
 
       <!-- Low Stock Alerts Banner (if any) -->
@@ -250,6 +262,8 @@
             </table>
           </div>
         </div>
+
+
 
       </div>
 
@@ -371,10 +385,16 @@
       <!-- Filter Bar -->
       <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         
-        <!-- Search -->
-        <div class="relative flex-1">
-          <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-400"></i>
-          <input type="text" id="deviceSearchInput" oninput="App.renderDevices()" placeholder="Search by Device Name, Serial Number, Asset Tag, or Employee..." class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent">
+        <!-- Search & Quick Camera Barcode Scanner -->
+        <div class="relative flex-1 flex items-center gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-400"></i>
+            <input type="text" id="deviceSearchInput" oninput="App.renderDevices()" placeholder="Search by Device Name, Serial Number, Asset Tag, or Employee..." class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent">
+          </div>
+          <button onclick="App.openScannerModal()" title="Scan physical barcode with camera" class="px-3 py-2 border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap">
+            <i data-lucide="scan" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Scan Barcode</span>
+          </button>
         </div>
 
         <!-- Category Filter -->
@@ -616,6 +636,60 @@
             </div>
           </div>
 
+          <!-- Section 5: Digital E-Signatures (Employee & Custodian) -->
+          <div>
+            <div class="flex items-center justify-between pb-2 mb-4 border-b border-slate-200">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-full bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center">5</div>
+                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">Digital Handover Signatures (E-Sign)</h3>
+              </div>
+              <span class="text-[11px] text-slate-500">Sign with Mouse, Stylus, or Touchscreen</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <!-- Employee Signature Pad -->
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-sky-600"></i>
+                    Employee Signature (Receiver)
+                  </label>
+                  <button type="button" onclick="App.clearSignature('asgEmployee')" class="text-[11px] text-rose-600 hover:text-rose-800 font-semibold flex items-center gap-1">
+                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Clear
+                  </button>
+                </div>
+                <div class="relative bg-white border border-slate-300 rounded-lg overflow-hidden shadow-inner h-28 flex items-center justify-center">
+                  <canvas id="canvasAsgEmpSignature" width="400" height="112" class="w-full h-full cursor-crosshair touch-none"></canvas>
+                  <div id="hintAsgEmpSignature" class="absolute pointer-events-none text-slate-300 text-xs font-medium">Draw employee signature here...</div>
+                </div>
+                <p class="text-[10px] text-slate-500 mt-1">Legally binds equipment custody upon handover</p>
+              </div>
+
+              <!-- Officer Signature Pad -->
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    IT Custodian Signature / Stamp
+                  </label>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="App.useOfficerStamp('asgOfficer')" class="text-[11px] text-sky-600 hover:text-sky-800 font-semibold">
+                      Digital Stamp
+                    </button>
+                    <button type="button" onclick="App.clearSignature('asgOfficer')" class="text-[11px] text-rose-600 hover:text-rose-800 font-semibold flex items-center gap-1">
+                      <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Clear
+                    </button>
+                  </div>
+                </div>
+                <div class="relative bg-white border border-slate-300 rounded-lg overflow-hidden shadow-inner h-28 flex items-center justify-center">
+                  <canvas id="canvasAsgOfficerSignature" width="400" height="112" class="w-full h-full cursor-crosshair touch-none"></canvas>
+                  <div id="hintAsgOfficerSignature" class="absolute pointer-events-none text-slate-300 text-xs font-medium">Draw officer signature or click Digital Stamp</div>
+                </div>
+                <p class="text-[10px] text-slate-500 mt-1">Official IT department custody authorization</p>
+              </div>
+            </div>
+          </div>
+
           <!-- Submit Buttons -->
           <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
             <button type="button" onclick="App.resetAssignmentForm()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800">Clear Form</button>
@@ -803,6 +877,65 @@
                 <span class="text-xs text-slate-400">Upload</span>
               </button>
             </div>
+          </div>
+        </div>
+
+        <!-- Real-Time Alert Webhooks (MS Teams, Slack, Email) -->
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 md:col-span-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <i data-lucide="bell-ring" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-800">Real-Time Alert Webhooks (MS Teams / Slack / Discord)</h3>
+                <p class="text-xs text-slate-500">Automated notifications for low stock consumables & expiring hardware warranties.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="App.checkWarrantyAudit()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg flex items-center gap-1.5 transition">
+                <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-amber-600"></i> Scan Warranties
+              </button>
+              <button onclick="App.testWebhookAlert()" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs rounded-lg border border-indigo-200 flex items-center gap-1.5 transition">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i> Test Webhook
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Incoming Webhook URL</label>
+              <input type="url" id="webhookUrlInput" placeholder="https://outlook.office.com/webhook/... or https://hooks.slack.com/services/..." class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Warranty Alert Threshold</label>
+              <select id="webhookWarrantyDays" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white">
+                <option value="30">30 Days Prior</option>
+                <option value="60" selected>60 Days Prior (Recommended)</option>
+                <option value="90">90 Days Prior</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-4 pt-1 text-xs text-slate-700">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="webhookNotifyLowStock" checked class="w-4 h-4 text-indigo-600 rounded">
+              <span>Alert when accessories & toners reach minimum threshold</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="webhookNotifyWarranty" checked class="w-4 h-4 text-indigo-600 rounded">
+              <span>Alert on upcoming manufacturer warranty expirations</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="webhookNotifyAssignment" class="w-4 h-4 text-indigo-600 rounded">
+              <span>Alert on every device handover & return clearance</span>
+            </label>
+          </div>
+
+          <div class="pt-2 flex items-center justify-end border-t border-slate-100">
+            <button onclick="App.saveWebhookSettings()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-lg shadow transition">
+              Save Notification Preferences
+            </button>
           </div>
         </div>
 
@@ -1253,6 +1386,8 @@
           </div>
         </div>
 
+
+
       </div>
 
     </div>
@@ -1422,6 +1557,52 @@
           </div>
         </div>
 
+        <!-- Section 4: Return Digital E-Signatures -->
+        <div class="pt-2 border-t border-slate-200">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-amber-600"></i>
+              Digital Clearance Signatures (E-Sign)
+            </h4>
+            <span class="text-[10px] text-slate-500">Sign with Touch, Stylus, or Mouse</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Departing Employee Signature Pad -->
+            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-bold text-slate-700">Departing Employee Signature</span>
+                <button type="button" onclick="App.clearSignature('retEmployee')" class="text-[10px] text-rose-600 hover:text-rose-800 font-semibold flex items-center gap-0.5">
+                  <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Clear
+                </button>
+              </div>
+              <div class="relative bg-white border border-slate-300 rounded overflow-hidden shadow-inner h-24 flex items-center justify-center">
+                <canvas id="canvasRetEmpSignature" width="350" height="96" class="w-full h-full cursor-crosshair touch-none"></canvas>
+                <div id="hintRetEmpSignature" class="absolute pointer-events-none text-slate-300 text-[11px] font-medium">Draw signature here...</div>
+              </div>
+            </div>
+
+            <!-- Clearing Officer Signature Pad -->
+            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-bold text-slate-700">Clearing IT Officer Signature</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="App.useOfficerStamp('retOfficer')" class="text-[10px] text-sky-600 hover:text-sky-800 font-semibold">
+                    Digital Stamp
+                  </button>
+                  <button type="button" onclick="App.clearSignature('retOfficer')" class="text-[10px] text-rose-600 hover:text-rose-800 font-semibold flex items-center gap-0.5">
+                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Clear
+                  </button>
+                </div>
+              </div>
+              <div class="relative bg-white border border-slate-300 rounded overflow-hidden shadow-inner h-24 flex items-center justify-center">
+                <canvas id="canvasRetOfficerSignature" width="350" height="96" class="w-full h-full cursor-crosshair touch-none"></canvas>
+                <div id="hintRetOfficerSignature" class="absolute pointer-events-none text-slate-300 text-[11px] font-medium">Draw signature or use stamp</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
           <button type="button" onclick="App.closeReturnModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Cancel</button>
           <button type="submit" class="px-6 py-2.5 text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white rounded-lg shadow-md transition flex items-center gap-1.5">
@@ -1554,21 +1735,27 @@
         <div class="grid grid-cols-2 gap-10 pt-4 border-t-2 border-slate-200">
           <div>
             <p class="text-xs font-semibold text-slate-700">Departing Employee Signature:</p>
-            <div class="h-14 border-b border-dashed border-slate-400 mt-4 flex items-end pb-1">
-              <span class="text-xs text-slate-400 italic">Signature</span>
+            <div class="h-16 border-b border-dashed border-slate-400 mt-2 flex items-center justify-center">
+              <img id="clrEmpSignatureImg" class="max-h-14 max-w-full object-contain hidden" alt="Employee Signature">
+              <span id="clrEmpSignaturePlaceholder" class="text-xs text-slate-400 italic">Signature</span>
             </div>
-            <p class="text-xs text-slate-500 mt-1">Date: ____ / ____ / ________</p>
+            <p class="text-xs text-slate-500 mt-1">Date: <span id="clrEmpSignDate">____ / ____ / ________</span></p>
           </div>
 
           <div>
             <p class="text-xs font-semibold text-slate-700">Receiving IT Helpdesk Officer:</p>
-            <div class="h-14 border-b border-dashed border-slate-400 mt-4 flex flex-col justify-end pb-1">
-              <span class="text-xs font-bold text-slate-900 font-mono" id="clrOfficerSignature">IT Representative</span>
-              <span class="text-[10px] text-emerald-700 italic">Official IT Clearance Verified</span>
+            <div class="h-16 border-b border-dashed border-slate-400 mt-2 flex items-center justify-center">
+              <img id="clrOfficerSignatureImg" class="max-h-14 max-w-full object-contain hidden" alt="Officer Signature">
+              <div id="clrOfficerSignatureText" class="flex flex-col justify-end text-center">
+                <span class="text-xs font-bold text-slate-900 font-mono" id="clrOfficerSignature">IT Representative</span>
+                <span class="text-[10px] text-emerald-700 italic">Official IT Clearance Verified</span>
+              </div>
             </div>
             <p class="text-xs text-slate-500 mt-1">Date: <span id="clrOfficerDate">-</span></p>
           </div>
         </div>
+
+
 
       </div>
 
@@ -1706,19 +1893,24 @@
         <div class="grid grid-cols-2 gap-10 pt-4 border-t-2 border-slate-200">
           <div>
             <p class="text-xs font-semibold text-slate-700">Received By (Employee):</p>
-            <div class="h-16 border-b border-dashed border-slate-400 mt-6 flex items-end pb-1">
-              <span class="text-xs text-slate-400 italic">Signature</span>
+            <div class="h-16 border-b border-dashed border-slate-400 mt-2 flex items-center justify-center">
+              <img id="rcptEmpSignatureImg" class="max-h-14 max-w-full object-contain hidden" alt="Employee Signature">
+              <span id="rcptEmpSignaturePlaceholder" class="text-xs text-slate-400 italic">Signature</span>
             </div>
             <div class="mt-2 text-xs flex justify-between text-slate-600">
-              <span>Date: ____ / ____ / ________</span>
+              <span id="rcptEmpSignerName" class="font-bold text-slate-800"></span>
+              <span>Date: <span id="rcptEmpSignDate">____ / ____ / ________</span></span>
             </div>
           </div>
 
           <div>
             <p class="text-xs font-semibold text-slate-700">Issued By (IT Helpdesk Officer):</p>
-            <div class="h-16 border-b border-dashed border-slate-400 mt-6 flex flex-col justify-end pb-1">
-              <span class="text-xs font-bold text-slate-900 font-mono tracking-wide" id="rcptOfficerSignature">Amr (IT Administrator)</span>
-              <span class="text-[10px] text-emerald-700 italic">Official IT Custody Authorized</span>
+            <div class="h-16 border-b border-dashed border-slate-400 mt-2 flex items-center justify-center">
+              <img id="rcptOfficerSignatureImg" class="max-h-14 max-w-full object-contain hidden" alt="Officer Signature">
+              <div id="rcptOfficerSignatureText" class="flex flex-col justify-end text-center">
+                <span class="text-xs font-bold text-slate-900 font-mono tracking-wide" id="rcptOfficerSignature">Amr (IT Administrator)</span>
+                <span class="text-[10px] text-emerald-700 italic">Official IT Custody Authorized</span>
+              </div>
             </div>
             <div class="mt-2 text-xs flex justify-between text-slate-600">
               <span id="rcptOfficerName" class="font-bold text-slate-900">Amr</span>
@@ -1726,6 +1918,8 @@
             </div>
           </div>
         </div>
+
+
 
       </div>
 
@@ -1902,6 +2096,186 @@
                 <span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-bold uppercase">Tech</span>
               </div>
               <div class="text-[10px] text-slate-500 font-mono mt-0.5">pass: password123</div>
+            </button>
+          </div>
+        </div>
+
+
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: DEVICE LIFE CYCLE & CUSTODY JOURNEY TIMELINE     -->
+  <!-- ========================================================= -->
+  <div id="deviceLifecycleModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
+      
+      <!-- Modal Header -->
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between no-print">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-sky-500 flex items-center justify-center font-bold text-white shadow">
+            <i data-lucide="git-commit" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold flex items-center gap-2">
+              <span id="lifecycleModalDeviceName">Device Life Cycle Audit</span>
+              <span id="lifecycleModalStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-sky-100 text-sky-800">Available</span>
+            </h3>
+            <p class="text-xs text-slate-400 font-mono" id="lifecycleModalDeviceMeta">Tag: - &bull; S/N: -</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="App.printLifecycleReport()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold border border-slate-700 flex items-center gap-1.5 transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Audit Trail
+          </button>
+          <button onclick="App.closeLifecycleModal()" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+
+      <!-- Printable & Scrollable Timeline Content -->
+      <div id="printableLifecycleReport" class="p-6 max-h-[75vh] overflow-y-auto">
+        
+        <!-- Printable Header (Visible only when printing) -->
+        <div class="hidden print:block border-b-2 border-slate-900 pb-3 mb-5">
+          <h2 class="text-lg font-black uppercase text-slate-900">COMPANY IT DEPARTMENT &bull; HARDWARE AUDIT TRAIL</h2>
+          <p class="text-xs text-slate-600">Complete Chain of Custody & Device Lifecycle Record</p>
+        </div>
+
+        <!-- Device Overview Card -->
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div>
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Current Status</span>
+            <span class="font-bold text-slate-800" id="lcCardStatus">-</span>
+          </div>
+          <div>
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Current Custodian</span>
+            <span class="font-bold text-sky-700 truncate block" id="lcCardCustodian">In IT Storage</span>
+          </div>
+          <div>
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Hardware Condition</span>
+            <span class="font-bold text-slate-800" id="lcCardCondition">Good</span>
+          </div>
+          <div>
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Total Custody Events</span>
+            <span class="font-bold text-slate-800" id="lcCardTotalTransfers">0</span>
+          </div>
+        </div>
+
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-4 flex items-center gap-2">
+          <i data-lucide="history" class="w-4 h-4 text-sky-600"></i> Chronological Custody & Life Cycle Journey
+        </h4>
+
+        <!-- Vertical Timeline Container -->
+        <div class="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-slate-200" id="lifecycleTimelineContainer">
+          <!-- Populated by JS -->
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: PRINTABLE QR ASSET STICKER LABEL GENERATOR       -->
+  <!-- ========================================================= -->
+  <div id="qrLabelModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
+      <div class="bg-slate-900 text-white p-4 flex items-center justify-between no-print">
+        <div class="flex items-center gap-2">
+          <i data-lucide="qr-code" class="w-5 h-5 text-sky-400"></i>
+          <span class="text-sm font-bold">Printable Asset QR Sticker Label</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="App.printQrLabel()" class="px-3 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold shadow flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Label
+          </button>
+          <button onclick="App.closeQrLabelModal()" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+
+      <div class="p-6 flex flex-col items-center justify-center bg-slate-100">
+        <!-- Physical Sticker Preview Container (Standard 3x2" aspect ratio) -->
+        <div id="printableQrSticker" class="w-72 bg-white border-2 border-slate-900 p-4 rounded-xl shadow-md text-slate-900 flex flex-col items-center text-center">
+          <div class="text-[10px] font-black uppercase tracking-wider text-slate-900 border-b border-slate-300 w-full pb-1 mb-2">
+            COMPANY IT PROPERTY &bull; DO NOT REMOVE
+          </div>
+          <div id="qrCodeContainer" class="w-32 h-32 flex items-center justify-center bg-white p-1 my-1">
+            <!-- QR code generated here -->
+          </div>
+          <div class="font-mono font-black text-base text-slate-900 tracking-wider mt-1" id="qrLabelAssetTag">AST-2024-001</div>
+          <div class="font-bold text-xs text-slate-800 truncate max-w-full" id="qrLabelDeviceName">ThinkPad T14s Gen 4</div>
+          <div class="font-mono text-[11px] text-slate-600 font-semibold" id="qrLabelSerial">S/N: PF49XK21</div>
+          <div class="text-[9px] text-slate-400 mt-2 border-t border-slate-200 w-full pt-1">IT Support: ext. 4357 &bull; it-support@company.com</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: CAMERA BARCODE & QR SCANNER                      -->
+  <!-- ========================================================= -->
+  <div id="scannerModal" class="fixed inset-0 z-50 hidden bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
+      <div class="bg-slate-900 text-white p-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="scan" class="w-5 h-5 text-indigo-400"></i>
+          <span class="text-sm font-bold">Hardware Barcode / QR Scanner</span>
+        </div>
+        <button onclick="App.closeScannerModal()" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Camera Viewport -->
+        <div class="relative bg-slate-950 rounded-xl overflow-hidden aspect-video flex items-center justify-center border border-slate-700">
+          <div id="scannerReader" class="w-full h-full flex items-center justify-center">
+            <video id="scannerVideo" class="w-full h-full object-cover hidden" playsinline></video>
+            <div id="scannerPlaceholder" class="text-center p-4">
+              <i data-lucide="camera" class="w-10 h-10 text-slate-500 mx-auto mb-2 animate-pulse"></i>
+              <p class="text-xs text-slate-400 font-medium">Scan an Asset Tag or Serial Number sticker</p>
+              <button onclick="App.startCameraScanning()" id="btnStartCamera" class="mt-3 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow">
+                Enable Camera
+              </button>
+            </div>
+          </div>
+          <!-- Scanning Aim Overlay Guide -->
+          <div id="scannerAimOverlay" class="hidden absolute inset-0 pointer-events-none border-2 border-indigo-400/50 m-6 rounded-lg flex items-center justify-center">
+            <div class="w-full h-0.5 bg-indigo-500 shadow-lg shadow-indigo-500 animate-pulse"></div>
+          </div>
+        </div>
+
+        <!-- Manual Input / Fast Barcode Wand Input -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Type or Scan with USB Barcode Wand</label>
+          <div class="flex gap-2">
+            <input type="text" id="manualScannerInput" placeholder="Enter Asset Tag or Serial Number..." class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm uppercase font-mono font-semibold" onkeyup="if(event.key==='Enter') App.handleManualScanSubmit()">
+            <button onclick="App.handleManualScanSubmit()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold shadow">
+              Lookup
+            </button>
+          </div>
+        </div>
+
+        <!-- Matched Asset Preview Card (shown upon detection) -->
+        <div id="scannerResultCard" class="hidden p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-slate-900 space-y-3">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-[10px] uppercase font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">Asset Located</span>
+              <h4 class="font-bold text-sm mt-1" id="scannedDeviceName">-</h4>
+              <p class="text-xs text-slate-600 font-mono" id="scannedDeviceMeta">Tag: - &bull; S/N: -</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold" id="scannedDeviceStatusBadge">Available</span>
+          </div>
+
+          <div class="pt-2 border-t border-emerald-200/60 flex items-center flex-wrap gap-2 text-xs">
+            <button onclick="App.handleScanAction('assign')" id="btnScanActionAssign" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold">
+              Assign Equipment
+            </button>
+            <button onclick="App.handleScanAction('lifecycle')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold flex items-center gap-1">
+              <i data-lucide="git-commit" class="w-3.5 h-3.5"></i> View Life Cycle
+            </button>
+            <button onclick="App.handleScanAction('qr')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold flex items-center gap-1">
+              <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Sticker
             </button>
           </div>
         </div>

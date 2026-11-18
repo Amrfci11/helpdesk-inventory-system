@@ -90,19 +90,25 @@ input[type=number]::-webkit-outer-spin-button {
 }
 
 /* -------------------------------------------------------------
-   PRINT STYLES FOR IT EQUIPMENT HANDOVER RECEIPT / CUSTODY FORM
+   PRINT STYLES FOR IT DOCUMENTS, STICKERS & AUDIT TRAILS
    ------------------------------------------------------------- */
 @media print {
-  /* Hide everything except the printable receipt modal content */
+  /* Hide UI elements by default in print */
   body * {
     visibility: hidden;
   }
-  
-  #printableReceipt, #printableReceipt * {
+
+  /* Support Handover Receipt, Clearance Certificate, Lifecycle Report, and QR Sticker */
+  #printableReceipt, #printableReceipt *,
+  #printableClearance, #printableClearance *,
+  #printableLifecycleReport, #printableLifecycleReport *,
+  #printableQrSticker, #printableQrSticker * {
     visibility: visible;
   }
 
-  #printableReceipt {
+  #printableReceipt,
+  #printableClearance,
+  #printableLifecycleReport {
     position: absolute;
     left: 0;
     top: 0;
@@ -114,6 +120,19 @@ input[type=number]::-webkit-outer-spin-button {
     border: none !important;
     background: #ffffff !important;
     color: #000000 !important;
+  }
+
+  /* Physical Asset Sticker Label Printing (High contrast 3x2 label) */
+  #printableQrSticker {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    width: 3in !important;
+    height: 2in !important;
+    box-shadow: none !important;
+    border: 2px solid #000000 !important;
+    padding: 8px !important;
+    page-break-inside: avoid;
   }
 
   .no-print {

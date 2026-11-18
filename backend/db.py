@@ -68,6 +68,7 @@ def init_db():
                     work_location VARCHAR(100),
                     specs JSONB DEFAULT '{}'::jsonb,
                     notes TEXT,
+                    lifecycle JSONB DEFAULT '[]'::jsonb,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );
@@ -113,6 +114,7 @@ def init_db():
                     return_condition VARCHAR(50),
                     return_notes TEXT,
                     clearance_details JSONB DEFAULT NULL,
+                    signatures JSONB DEFAULT '{}'::jsonb,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );
             """)
@@ -127,6 +129,20 @@ def init_db():
                     user_name VARCHAR(100)
                 );
             """)
+
+            # 6. System Settings Table
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS system_settings (
+                    key VARCHAR(50) PRIMARY KEY,
+                    value JSONB NOT NULL,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+            """)
+
+            # Automatic Schema Migrations for existing databases
+            cur.execute("ALTER TABLE devices ADD COLUMN IF NOT EXISTS lifecycle JSONB DEFAULT '[]'::jsonb;")
+            cur.execute("ALTER TABLE assignments ADD COLUMN IF NOT EXISTS signatures JSONB DEFAULT '{}'::jsonb;")
+            cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255);")
 
             conn.commit()
             print("PostgreSQL tables verified and initialized successfully.")
