@@ -60,7 +60,11 @@
 
 ### 1. 💻 Hardware Assets Tracking
 * **Supported Categories:** Laptops (Lenovo ThinkPad, Dell Latitude, Apple MacBook), Desktop PCs (Dell OptiPlex, HP EliteDesk), Printers (HP LaserJet, Canon imageCLASS, Brother), Monitors (Dell UltraSharp, LG), and Network Gear.
-* **Tracked Attributes:** Asset Tag (`AST-YYYY-XXX`), Model Name, Brand, Hardware Serial Number (S/N), Status (`Available`, `Assigned`, `In Maintenance`, `Retired`), Physical Condition (`New`, `Good`, `Fair`, `Damaged`), Specs, and Storage Location.
+* **Tracked Attributes:** Asset Tag (`AST-YYYY-XXX`), Model Name, Brand, Hardware Serial Number (S/N), Status (`Available`, `Assigned`, `In Maintenance`, `Retired`), Physical Condition (`New`, `Good`, `Fair`, `Damaged`), Storage Location, and Dedicated Hardware Specs:
+  * **Processor (CPU):** e.g., Intel Core i7-13700H, AMD Ryzen 7 7840U, Apple M2.
+  * **Processor Cores:** e.g., 8-Core, 12-Core, 16-Core.
+  * **RAM (Memory):** e.g., 8 GB, 16 GB, 32 GB, 64 GB, 128 GB.
+  * **Hard Disk / Storage:** e.g., 256 GB SSD, 512 GB NVMe SSD, 1 TB SSD, 2 TB HDD.
 
 ### 2. 📦 Centralized "Stock & Quantities" Master View
 * **Live Inventory Table:** Tracks exact quantities across hardware and consumables.

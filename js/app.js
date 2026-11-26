@@ -668,11 +668,22 @@ const App = {
     const category = document.getElementById("bulkDevCategory").value;
     const brand = document.getElementById("bulkDevBrand").value.trim();
     const model = document.getElementById("bulkDevModel").value.trim();
-    const specs = document.getElementById("bulkDevSpecs").value.trim();
+    const cpu = (document.getElementById("bulkDevCpu")?.value || "").trim();
+    const cores = (document.getElementById("bulkDevCores")?.value || "").trim();
+    const ram = (document.getElementById("bulkDevRam")?.value || "").trim();
+    const hardDisk = (document.getElementById("bulkDevHardDisk")?.value || "").trim();
+    const extraSpecs = document.getElementById("bulkDevSpecs").value.trim();
     const location = document.getElementById("bulkDevLocation").value.trim();
     const poNumber = document.getElementById("bulkDevPO").value.trim();
     const supplier = document.getElementById("bulkDevSupplier").value.trim();
     const purchaseDate = document.getElementById("bulkDevDate").value;
+
+    const specsParts = [];
+    if (cpu) specsParts.push(cores ? `${cpu} (${cores})` : cpu);
+    if (ram) specsParts.push(ram.toLowerCase().includes("ram") ? ram : `${ram} RAM`);
+    if (hardDisk) specsParts.push(hardDisk);
+    if (extraSpecs) specsParts.push(extraSpecs);
+    const specs = specsParts.join(" • ") || extraSpecs || `${brand} ${model}`;
 
     const rawSerials = document.getElementById("bulkSerialsInput").value;
     const serialNumbers = rawSerials.split(/[\r\n,;]+/).map(s => s.trim()).filter(s => s.length > 0);
@@ -688,6 +699,10 @@ const App = {
         brand,
         model,
         specs,
+        processor: cpu,
+        cores,
+        ram,
+        hardDisk,
         location,
         purchaseDate,
         poNumber,
@@ -957,7 +972,12 @@ const App = {
           <td class="py-2 px-3 font-mono font-bold text-xs text-slate-700">${d.assetTag}</td>
           <td class="py-2 px-3">
             <div class="font-bold text-slate-800 text-xs sm:text-sm">${d.name}</div>
-            <div class="text-[11px] text-slate-500 truncate max-w-xs">${d.specs || d.brand}</div>
+            <div class="text-[11px] text-slate-500 truncate max-w-xs mb-1">${d.specs || d.brand}</div>
+            <div class="flex flex-wrap items-center gap-1">
+              ${d.processor || d.cores ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-200"><i data-lucide="cpu" class="w-2.5 h-2.5"></i> ${d.processor || ''}${d.cores ? ' (' + d.cores + ')' : ''}</span>` : ''}
+              ${d.ram ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-50 text-purple-700 border border-purple-200"><i data-lucide="memory-stick" class="w-2.5 h-2.5"></i> ${d.ram}</span>` : ''}
+              ${d.hardDisk ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"><i data-lucide="hard-drive" class="w-2.5 h-2.5"></i> ${d.hardDisk}</span>` : ''}
+            </div>
           </td>
           <td class="py-2 px-2.5">
             <span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 whitespace-nowrap">
@@ -1764,6 +1784,10 @@ const App = {
     document.getElementById("devEditId").value = "";
     document.getElementById("deviceModalTitle").innerHTML = `<i data-lucide="laptop" class="w-5 h-5 text-sky-400"></i> Add Hardware Device`;
     document.getElementById("devFormSN").disabled = false;
+    if (document.getElementById("devFormCpu")) document.getElementById("devFormCpu").value = "";
+    if (document.getElementById("devFormCores")) document.getElementById("devFormCores").value = "";
+    if (document.getElementById("devFormRam")) document.getElementById("devFormRam").value = "";
+    if (document.getElementById("devFormHardDisk")) document.getElementById("devFormHardDisk").value = "";
     document.getElementById("deviceModal").classList.remove("hidden");
     lucide.createIcons();
   },
@@ -1780,7 +1804,11 @@ const App = {
     document.getElementById("devFormSN").value = dev.serialNumber;
     document.getElementById("devFormStatus").value = dev.status;
     document.getElementById("devFormCondition").value = dev.condition;
-    document.getElementById("devFormSpecs").value = dev.specs;
+    document.getElementById("devFormSpecs").value = dev.specs || "";
+    if (document.getElementById("devFormCpu")) document.getElementById("devFormCpu").value = dev.processor || "";
+    if (document.getElementById("devFormCores")) document.getElementById("devFormCores").value = dev.cores || "";
+    if (document.getElementById("devFormRam")) document.getElementById("devFormRam").value = dev.ram || "";
+    if (document.getElementById("devFormHardDisk")) document.getElementById("devFormHardDisk").value = dev.hardDisk || "";
 
     document.getElementById("deviceModalTitle").innerHTML = `<i data-lucide="edit-3" class="w-5 h-5 text-sky-400"></i> Edit Device: ${dev.name}`;
     document.getElementById("deviceModal").classList.remove("hidden");
@@ -1801,17 +1829,31 @@ const App = {
     const sn = document.getElementById("devFormSN").value.trim();
     const status = document.getElementById("devFormStatus").value;
     const condition = document.getElementById("devFormCondition").value;
-    const specs = document.getElementById("devFormSpecs").value.trim();
+    const cpu = (document.getElementById("devFormCpu")?.value || "").trim();
+    const cores = (document.getElementById("devFormCores")?.value || "").trim();
+    const ram = (document.getElementById("devFormRam")?.value || "").trim();
+    const hardDisk = (document.getElementById("devFormHardDisk")?.value || "").trim();
+    const notesSpecs = document.getElementById("devFormSpecs").value.trim();
+
+    // Auto-generate composed specs
+    const specsParts = [];
+    if (cpu) specsParts.push(cores ? `${cpu} (${cores})` : cpu);
+    if (ram) specsParts.push(ram.toLowerCase().includes("ram") ? ram : `${ram} RAM`);
+    if (hardDisk) specsParts.push(hardDisk);
+    if (notesSpecs) specsParts.push(notesSpecs);
+    const specs = specsParts.join(" • ") || notesSpecs || `${brand} ${model}`;
 
     try {
       if (editId) {
         Store.updateDevice(editId, {
-          category, assetTag, brand, model, name: `${brand} ${model}`, serialNumber: sn, status, condition, specs
+          category, assetTag, brand, model, name: `${brand} ${model}`, serialNumber: sn,
+          status, condition, specs, processor: cpu, cores, ram, hardDisk
         });
         this.showToast("Device updated successfully");
       } else {
         Store.addDevice({
-          category, assetTag, brand, model, name: `${brand} ${model}`, serialNumber: sn, status, condition, specs
+          category, assetTag, brand, model, name: `${brand} ${model}`, serialNumber: sn,
+          status, condition, specs, processor: cpu, cores, ram, hardDisk
         });
         this.showToast("New device added to inventory");
       }

@@ -484,6 +484,10 @@ const Store = {
       status: deviceData.status || "Available",
       condition: initialCondition,
       specs: deviceData.specs || "",
+      processor: deviceData.processor || "",
+      cores: deviceData.cores || "",
+      ram: deviceData.ram || "",
+      hardDisk: deviceData.hardDisk || "",
       location: deviceData.location || "IT Storage",
       purchaseDate: initialPurchaseDate,
       warrantyUntil: deviceData.warrantyUntil || "",
@@ -521,6 +525,10 @@ const Store = {
     brand,
     model,
     specs = "",
+    processor = "",
+    cores = "",
+    ram = "",
+    hardDisk = "",
     location = "IT Storage",
     purchaseDate = new Date().toISOString().split("T")[0],
     warrantyUntil = "",
@@ -577,6 +585,10 @@ const Store = {
         status: "Available",
         condition: condition,
         specs: specs,
+        processor: processor || "",
+        cores: cores || "",
+        ram: ram || "",
+        hardDisk: hardDisk || "",
         location: location,
         purchaseDate: purchaseDate,
         warrantyUntil: warrantyUntil,
@@ -1163,6 +1175,17 @@ const Store = {
       }
 
       currentCount++;
+      const processor = row.processor || row.cpu || "";
+      const cores = row.cores || "";
+      const ram = row.ram || "";
+      const hardDisk = row.harddisk || row.storage || "";
+      const specsParts = [];
+      if (processor) specsParts.push(cores ? `${processor} (${cores})` : processor);
+      if (ram) specsParts.push(ram.toLowerCase().includes("ram") ? ram : `${ram} RAM`);
+      if (hardDisk) specsParts.push(hardDisk);
+      if (row.specs) specsParts.push(row.specs);
+      const compositeSpecs = specsParts.join(" • ") || row.specs || "";
+
       const newDev = {
         id: "DEV-" + (1000 + currentCount),
         assetTag: `AST-${year}-${String(currentCount).padStart(3, "0")}`,
@@ -1173,7 +1196,11 @@ const Store = {
         serialNumber: serialNumber,
         status: "Available",
         condition: "New",
-        specs: row.specs || "",
+        specs: compositeSpecs,
+        processor: processor,
+        cores: cores,
+        ram: ram,
+        hardDisk: hardDisk,
         location: row.location || "IT Storage",
         purchaseDate: row.purchasedate || new Date().toISOString().split("T")[0],
         supplier: row.supplier || "",

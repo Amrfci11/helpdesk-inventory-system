@@ -118,7 +118,11 @@ class DeviceItem(BaseModel):
     assignedTo: Optional[Dict[str, Any]] = None
     department: Optional[str] = None
     workLocation: Optional[str] = None
-    specs: Optional[Dict[str, Any]] = {}
+    specs: Optional[Any] = {}
+    processor: Optional[str] = None
+    cores: Optional[str] = None
+    ram: Optional[str] = None
+    hardDisk: Optional[str] = None
     notes: Optional[str] = None
     lifecycle: Optional[List[Dict[str, Any]]] = []
 
@@ -213,12 +217,12 @@ def get_bootstrap_data():
             """)
             users = cur.fetchall()
 
-            # Devices (including lifecycle)
+            # Devices (including lifecycle, processor, cores, ram, hard_disk)
             cur.execute("""
                 SELECT id, asset_tag as "assetTag", name, category, brand, model,
                        serial_number as "serialNumber", status, condition, location,
                        assigned_to as "assignedTo", department, work_location as "workLocation",
-                       specs, notes, COALESCE(lifecycle, '[]'::jsonb) as "lifecycle"
+                       specs, processor, cores, ram, hard_disk as "hardDisk", notes, COALESCE(lifecycle, '[]'::jsonb) as "lifecycle"
                 FROM devices ORDER BY created_at DESC;
             """)
             devices = cur.fetchall()
@@ -401,8 +405,10 @@ def create_or_update_device(d: DeviceItem):
     try:
         with conn.cursor() as cur:
             cur.execute("""
-                INSERT INTO devices (id, asset_tag, name, category, brand, model, serial_number, status, condition, location, assigned_to, department, work_location, specs, notes, lifecycle)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                INSERT INTO devices (id, asset_tag, name, category, brand, model, serial_number, status, condition,
+                                     location, assigned_to, department, work_location, specs, notes, lifecycle,
+                                     processor, cores, ram, hard_disk)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (id) DO UPDATE SET
                     asset_tag = EXCLUDED.asset_tag,
                     name = EXCLUDED.name,
@@ -419,10 +425,15 @@ def create_or_update_device(d: DeviceItem):
                     specs = EXCLUDED.specs,
                     notes = EXCLUDED.notes,
                     lifecycle = COALESCE(EXCLUDED.lifecycle, devices.lifecycle),
+                    processor = EXCLUDED.processor,
+                    cores = EXCLUDED.cores,
+                    ram = EXCLUDED.ram,
+                    hard_disk = EXCLUDED.hard_disk,
                     updated_at = CURRENT_TIMESTAMP;
             """, (d.id, d.assetTag, d.name, d.category, d.brand, d.model, d.serialNumber, d.status, d.condition,
                   d.location, json.dumps(d.assignedTo) if d.assignedTo else None, d.department, d.workLocation,
-                  json.dumps(d.specs), d.notes, json.dumps(d.lifecycle or [])))
+                  json.dumps(d.specs) if isinstance(d.specs, (dict, list)) else str(d.specs or ""), d.notes, json.dumps(d.lifecycle or []),
+                  d.processor, d.cores, d.ram, d.hardDisk))
             conn.commit()
             return {"success": True, "id": d.id}
     finally:

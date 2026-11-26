@@ -141,6 +141,10 @@ def init_db():
 
             # Automatic Schema Migrations for existing databases
             cur.execute("ALTER TABLE devices ADD COLUMN IF NOT EXISTS lifecycle JSONB DEFAULT '[]'::jsonb;")
+            cur.execute("ALTER TABLE devices ADD COLUMN IF NOT EXISTS processor VARCHAR(100);")
+            cur.execute("ALTER TABLE devices ADD COLUMN IF NOT EXISTS cores VARCHAR(50);")
+            cur.execute("ALTER TABLE devices ADD COLUMN IF NOT EXISTS ram VARCHAR(50);")
+            cur.execute("ALTER TABLE devices ADD COLUMN IF NOT EXISTS hard_disk VARCHAR(100);")
             cur.execute("ALTER TABLE assignments ADD COLUMN IF NOT EXISTS signatures JSONB DEFAULT '{}'::jsonb;")
             cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255);")
 
